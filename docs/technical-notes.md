@@ -288,6 +288,10 @@ Fixes from the live test on 4 December 2026:
 - **Suggested starting scores.** The issue editor suggests severity from the group's negative sentiment and average rating, and evidence confidence from its review count, with the reasons shown. They are labelled as suggestions and fill only blank fields when the PM accepts them. Business impact, urgency and effort are never suggested, because the feedback doesn't contain that information.
 - **Honest exports.** A ticket without a written description opens with wording that follows the group's sentiment (problem, mixed, mostly positive or unknown) instead of always "Customers report this problem". Automatically grouped tickets say whether a person marked them as reviewed. The Markdown summary table now renders.
 
+## Milestone 16 product, design and QA
+
+Imports from existing tools, issue trends, the Slack and Teams summary, readable issue titles, rating-conflict flags, the minimal light and dark redesign, and the QA report fixes. The [Milestone 16 report](../evaluation/reports/milestone-16-product-and-qa.md) lists what changed, what was measured (tests, accessibility in both themes at desktop and phone widths, demo results) and what was not verified.
+
 ## Design system
 
 The [Apple Design Skill](https://github.com/dickwu/apple-design-skill) is pinned as a Git submodule at `.design-rules`. The app adapts its guidance for a browser-based workspace.

@@ -60,8 +60,9 @@ The models are open-source and small, so the results are measured and reported h
 - **Unrated support tickets and non-English text are weak spots** (0.60 and 0.38). Both models are English-only.
 - **No single grouping setting fits every dataset.** Balanced scores F1 0.71 on unseen bank queries but 0.23 on unseen airline complaints, which is why the Broad / Balanced / Tight control and the ungrouped count are always visible.
 - Most test sets are small (40 to 120 rows) and none is a real company's export, so differences under about 5 points are noise.
+- **Product and QA checks** (latest round): 147 of 147 tests pass, and axe finds no WCAG A/AA violations on desktop in light or dark mode. On phones, one rule fails: the short tab labels don't match the links' accessible names. On the demo, 1 review is flagged because its label disagrees with its star rating, and 4 of 8 automatic issue titles still fall back to a cut-off review.
 
-Read more: [Milestone 14 before-and-after report](evaluation/reports/milestone-14-generalisation.md) · [Unseen-data check](evaluation/reports/milestone-13-unseen-data.md) · [Technical notes and full evaluation history](docs/technical-notes.md) · [Demo walkthrough](docs/demo/walkthrough.md)
+Read more: [Milestone 16 product and QA report](evaluation/reports/milestone-16-product-and-qa.md) · [Milestone 14 before-and-after report](evaluation/reports/milestone-14-generalisation.md) · [Unseen-data check](evaluation/reports/milestone-13-unseen-data.md) · [Technical notes and full evaluation history](docs/technical-notes.md) · [Demo walkthrough](docs/demo/walkthrough.md)
 
 ## Run it locally
 

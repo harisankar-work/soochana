@@ -1,6 +1,6 @@
 # Soochana: case study
 
-Soochana is a customer-feedback tool I built solo. It groups reviews and support tickets into ranked product issues, and the AI runs entirely in the user's browser. After an outside audit I fixed its three biggest trust problems. Then I re-tested each fix on data it was never tuned on, and reported where the gains did not hold up.
+Soochana is a customer-feedback tool I built solo. It groups reviews and support tickets into ranked product issues, and the AI runs entirely in the user's browser. After an outside audit I fixed its three biggest trust problems. Then I re-tested each fix on data it was never tuned on, and reported where the gains did not hold up. After that I made it fit the tools teams already use, redesigned it, and fixed what a QA pass found.
 
 [Live app](https://soochana.vercel.app) · [Evaluation reports](../evaluation/reports) · Stack: Next.js, TypeScript, Transformers.js (open-source models, no paid APIs)
 
@@ -30,7 +30,7 @@ I ran a structured, AI-assisted read-only audit of the app as it stood on 27 Nov
 2. **The demo and real imports grouped differently.** The demo used a looser setting than real CSV imports. On a 46-review test set that was held back from tuning, the import setting found 0 groups.
 3. **Only the first 100 rows were analysed.** A file sorted oldest-first would only ever show old feedback.
 
-It also flagged fragmented themes, a priority score that depends on manual input, no saved work between sessions, and a README that read like a changelog.
+It also flagged fragmented themes, a priority score that depends on manual input, no trend over time, no saved work between sessions, and a README that read like a changelog.
 
 ## How the fixes were measured honestly
 
@@ -50,16 +50,29 @@ I then replaced the demo-tuned parts, froze the new rules in a commit before sco
 | Grouping: Broad / Balanced / Tight control | Two unseen samples, mean F1 | — | 0.44 / 0.47 / 0.45 | No single cutoff wins, so the control matters more than the default |
 | Coverage | Rows analysed per file | 100 | 10,000 sentiment; 5,000 grouping | 5,000 rows grouped in about 8 s without freezing the page |
 
-Every result, including the ones that got worse, is published in the evaluation reports ([Milestone 12](../evaluation/reports/milestone-12-trust-fixes.md), [13](../evaluation/reports/milestone-13-unseen-data.md), [14](../evaluation/reports/milestone-14-generalisation.md)). Limits stated there: most test sets are small (40–120 rows) and assistant-labelled, none is a real company's data, and non-English feedback is still mostly wrong (0.38 accuracy on the mixed-language set).
+Every result, including the ones that got worse, is published in the evaluation reports ([Milestone 12](../evaluation/reports/milestone-12-trust-fixes.md), [13](../evaluation/reports/milestone-13-unseen-data.md), [14](../evaluation/reports/milestone-14-generalisation.md), [16](../evaluation/reports/milestone-16-product-and-qa.md)). Limits stated there: most test sets are small (40–120 rows) and assistant-labelled, none is a real company's data, and non-English feedback is still mostly wrong (0.38 accuracy on the mixed-language set).
+
+## After the fixes: making it fit a real workflow
+
+Accurate results don't help if getting data in and decisions out is painful, so the next round was about the PM's day ([Milestone 16 report](../evaluation/reports/milestone-16-product-and-qa.md)). None of it changed the models, so the accuracy results above still hold.
+
+| What I added | Why | What it showed |
+| --- | --- | --- |
+| Paste rows, load a shared Google Sheet, and recognise exports from Google Play, Zendesk, Freshdesk, Intercom, Typeform, Trustpilot, Canny and Google Forms | Teams already keep feedback in these tools, and a new add-in is a hard sell | A shared sheet loads straight into the browser with no server. The header lists come from each tool's docs, not real exports, so they still need checking with real files. |
+| Exports to Jira, Linear and similar tools, Markdown, and a Slack or Teams summary | The output of triage is a ticket or a message, not a dashboard | Ticket wording now follows the group's sentiment, instead of calling every group a problem. |
+| Issue trends using a significance test on each issue's share of feedback | "Is this getting worse?" was the audit's missing question | On the 100-review demo, no issue is flagged as rising. At about 12 reviews a week that's the honest answer, so the app says "too few dated reviews" instead of guessing. |
+| Short issue titles taken from the group's own reviews, and suggested severity and confidence | Fragmented, unreadable themes and manual scoring were audit findings | Of 8 automatic titles on the demo, 4 read as a short sentence and 4 still fall back to a cut-off review. |
+| Flags when a sentiment label disagrees with the star rating | A positive label on a 1★ review should be checked by a person, not silently trusted | 1 of 100 demo reviews is flagged. The label isn't changed, because the rating can be wrong too. |
+| Minimal redesign with light and dark themes | Recruiters and users judge a tool in seconds | axe found no WCAG A/AA violations on desktop in either theme. On phones, the short tab labels don't match the links' accessible names, which is the next fix. |
 
 ## What's next, and what I learned
 
-Next, from the audit backlog:
+Next:
 
 1. **Test on real customer data**, ideally a consenting small team's export, since every test set so far is synthetic or public.
 2. **Save work between sessions** with opt-in local storage, so the tool becomes something a PM reopens weekly.
-3. **Make the priority score less manual**: frequency as a share of the dataset, confidence as a multiplier, and severity pre-filled from the data.
-4. **Flag rising issues** with a period-over-period change, so regressions show up early.
+3. **Make the priority score less manual.** Severity and evidence confidence are now suggested from the data. Business impact is still a human input, and frequency could become a share of the dataset.
+4. **Fix the phone accessibility finding and test beyond Chromium**, on Safari and real phones.
 5. **Handle non-English feedback**, shipped only if a multilingual model holds up on a held-back test set.
 
 What I learned:
@@ -67,3 +80,4 @@ What I learned:
 - **A good demo number is not evidence.** The fix that took the demo from 0.67 to 0.87 barely moved unseen data. Measuring on data I had not looked at changed which fix I shipped.
 - **Use the signal the user already gave you.** A customer's star rating beat clever text rules for spotting complaints.
 - **When no default fits everyone, show the trade-off.** A visible "N reviews not in any group" count is more honest than a tuned cutoff.
+- **Saying "not enough data" is a feature.** A trend that says it can't tell is more useful than one that always finds a direction.
