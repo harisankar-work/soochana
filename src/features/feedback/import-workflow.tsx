@@ -167,6 +167,8 @@ export function ImportWorkflow() {
             <p role="status">{sentiment.busy && dataset.marketplace ? "Running demo sentiment before issue discovery…" : issues.busy ? issues.analysis.phase === "download" ? "Downloading discovery model…" : "Discovering issues…" :
               issues.analysis.phase === "error" ? "Issue discovery failed. You can retry or organize feedback manually." :
               issues.analysis.phase === "cancelled" ? "Issue discovery cancelled." :
+              issues.grouping?.phase === "error" ? "Grouping could not finish. Retry discovery with fewer records." :
+              issues.grouping ? "Grouping similar reviews…" :
               issues.analysis.phase === "complete" ? "Issue discovery finished." : "Issue discovery has not run."}</p>
             {issues.busy && <progress aria-label="Issue discovery progress" max={issues.analysis.phase === "download" ? 100 : issues.analysis.selected}
               value={issues.analysis.phase === "download" ? issues.analysis.progress : issues.analysis.phase === "embed" ? issues.analysis.embeddings.length + issues.analysis.failed : undefined} />}

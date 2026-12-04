@@ -82,7 +82,7 @@ function DiscoveryPanel() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [minimum, setMinimum] = useState(2);
-  const { analysis, busy, method, configureGrouping, threshold, setThreshold, result } = issues;
+  const { analysis, busy, grouping, method, configureGrouping, threshold, setThreshold, result } = issues;
 
   if (!dataset) {
     return <><EmptyState icon={Compass} title="Import feedback to discover groups">
@@ -127,7 +127,7 @@ function DiscoveryPanel() {
           <label>Records to analyse<input className="sentiment-count" type="number" min="1" max={maximum} value={count ?? maximum} disabled={busy}
             aria-describedby="issue-scope" onChange={(event) => setCount(event.target.value)} /></label>
         </div>
-        <p id="issue-scope" className="import-note">Choose 1–{maximum} records, starting at the first accepted CSV row. Groups describe only the analysed sample.{dataset.records.length > LIMIT ? ` Grouping covers up to ${LIMIT.toLocaleString("en")} records per run, because every pair of reviews is compared in this tab.` : ""}</p>
+        <p id="issue-scope" className="import-note">Choose 1–{maximum} records, starting at the first accepted CSV row. Groups describe only the analysed sample.{dataset.records.length > LIMIT ? ` Grouping covers up to ${LIMIT.toLocaleString("en")} records per run, because every pair of reviews is compared in this browser.` : ""}</p>
         <div className="import-actions">
           <button className="import-button import-primary" disabled={demoMode === "prepared" || busy || sentiment.busy || !valid} onClick={() => issues.start(dataset.records, selected)}>Discover Feedback Groups</button>
           {!busy && analysis.phase !== "idle" && <button className="import-button" disabled={demoMode === "prepared" || sentiment.busy || !valid} onClick={() => issues.start(dataset.records, selected)}>Retry discovery</button>}
@@ -137,6 +137,11 @@ function DiscoveryPanel() {
         <p role="status">{demoMode === "prepared" ? "Prepared discovery results" : status[analysis.phase]}{busy && analysis.phase === "embed" ? ` · ${embedded + analysis.failed} of ${analysis.selected} attempted` : ""}</p>
         {analysis.phase === "download" && <progress className="sentiment-progress" aria-label="Model download progress" max={100} value={analysis.progress} />}
         {analysis.phase === "embed" && <progress className="sentiment-progress" aria-label="Embedding progress" max={analysis.selected} value={embedded + analysis.failed} />}
+        {grouping && grouping.phase !== "error" && <>
+          <p role="status">{grouping.phase === "compare" ? `Comparing reviews in the background · ${Math.round(grouping.fraction * 100)}%` : "Grouping similar reviews in the background"}</p>
+          <progress className="sentiment-progress" aria-label="Grouping progress" max={1} value={grouping.phase === "compare" ? grouping.fraction : undefined} />
+        </>}
+        {grouping?.phase === "error" && <p className="import-error" role="alert">Grouping could not finish, possibly because this browser ran out of memory. Retry discovery with fewer records.</p>}
         {analysis.phase === "error" && <p className="import-error" role="alert">Check your connection, available memory, and WebAssembly support, then retry discovery.</p>}
         {analysis.selected > 0 && <p>{analysis.selected} selected · {embedded} embedded · {analysis.failed} failed · {dataset.records.length - embedded} unanalysed in dataset</p>}
         {!busy && analysis.selected > embedded && <p className="import-note">Analysis is incomplete. Results cover only reviews with valid embeddings.</p>}

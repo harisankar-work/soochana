@@ -105,7 +105,7 @@ To reproduce, build and start with `npm run build` and `npm start`. Run `SOOCHAN
 
 ## Milestone 4
 
-Import and confirm a CSV in **Feedback Analysis**, then open **Issue Explorer** and select **Discover Feedback Groups**. Discovery uses up to the first 2,000 accepted CSV records, with a smaller selectable scope. Since [Milestone 12](evaluation/reports/milestone-12-trust-fixes.md) the demo and CSV imports share one default, average-link at 0.45. Click **View evidence** to inspect original review text, source, date, rating, CSV row, available sentiment prediction, and cosine similarity to the representative review. Search or filter groups and open **Ungrouped feedback** to inspect singletons.
+Import and confirm a CSV in **Feedback Analysis**, then open **Issue Explorer** and select **Discover Feedback Groups**. Discovery uses up to the first 5,000 accepted CSV records, with a smaller selectable scope. Samples above 250 records are compared and grouped in a background Web Worker, with progress shown, so the page stays responsive. Since [Milestone 12](evaluation/reports/milestone-12-trust-fixes.md) the demo and CSV imports share one default, average-link at 0.45. Click **View evidence** to inspect original review text, source, date, rating, CSV row, available sentiment prediction, and cosine similarity to the representative review. Search or filter groups and open **Ungrouped feedback** to inspect singletons.
 
 ### Model and privacy
 
@@ -244,7 +244,7 @@ Run `npm run qa:marketplace` and `npm run qa:product` against a local production
 
 ## Milestone 12 trust fixes
 
-Sentiment relabels Neutral reviews that contain a problem phrase as Negative, and shows the phrase. On the demo, two-star reviews labelled Neutral fell from 18 of 40 to 2 (in-sample); benchmark-100 accuracy moved from 0.62 to 0.63. The demo and CSV imports now share average-link at 0.45; on the frozen holdout this gives F1 0.446 where the old import default grouped nothing. Sentiment covers every imported row and discovery up to 2,000 rows. See the [report](evaluation/reports/milestone-12-trust-fixes.md).
+Sentiment relabels Neutral reviews that contain a problem phrase as Negative, and shows the phrase. On the demo, two-star reviews labelled Neutral fell from 18 of 40 to 2 (in-sample); benchmark-100 accuracy moved from 0.62 to 0.63. The demo and CSV imports now share average-link at 0.45; on the frozen holdout this gives F1 0.446 where the old import default grouped nothing. Sentiment covers every imported row and discovery up to 2,000 rows (raised to 5,000 once grouping moved into a background worker). See the [report](evaluation/reports/milestone-12-trust-fixes.md).
 
 ## Local setup
 
