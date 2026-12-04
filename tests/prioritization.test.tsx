@@ -7,9 +7,10 @@ import { cluster, similarityMatrix } from "@/features/issues/clustering";
 import type { Event, Request } from "@/features/issues/protocol";
 import { attachGroup, newCandidate, snapshotIsStale, validateCandidate, type Candidate, type Grouping } from "@/features/prioritization/candidates";
 import { JiraDraft, ticketCell } from "@/features/prioritization/exports";
-import { explainScore, jiraRows, queueMarkdown, suggestedPriority, ticketMarkdown, topQuotes, trackerRows } from "@/features/prioritization/ticket-export";
-import { defaults, evidenceFor, rank, score, sensitivity, validWeights } from "@/features/prioritization/scoring";
+import { defaultDescription, explainScore, jiraRows, queueMarkdown, ticketBody, suggestedPriority, ticketMarkdown, topQuotes, trackerRows } from "@/features/prioritization/ticket-export";
+import { defaults, evidenceFor, rank, score, sensitivity, suggestAssessments, validWeights } from "@/features/prioritization/scoring";
 import { PrioritizationWorkspace } from "@/features/prioritization/workspace";
+import { CandidateEditor } from "@/features/prioritization/candidate-editor";
 import { parsePrediction } from "@/features/sentiment/protocol";
 
 const records: FeedbackRecord[] = [
@@ -91,9 +92,45 @@ describe("ticket exports", () => {
     expect(queueMarkdown([entry], 3, defaults, "reviews.csv")).toContain("| 1 | Checkout | 2 |");
   });
 
+  it("keeps the Markdown summary table on consecutive lines so it renders", () => {
+    const text = queueMarkdown([entry, { ...entry, rank: 2 }], 3, defaults, "reviews.csv");
+    expect(text).toContain("| Rank | Issue | Reviews | Score | Suggested priority |\n| --- | --- | --- | --- | --- |\n| 1 | Checkout | 2 |");
+    expect(text).toMatch(/\| 1 \| Checkout[^\n]*\n\| 2 \| Checkout/);
+  });
+
+  it("opens a ticket with wording that matches the group's sentiment", () => {
+    const base = { ...observed, classified: 6, negative: 0, negativeShare: 0, averageRating: null };
+    expect(defaultDescription({ ...base, negative: 5, negativeShare: 5 / 6 })).toBe("Customers report this problem in the feedback below.");
+    expect(defaultDescription({ ...base, negative: 1, negativeShare: 1 / 6, averageRating: 4.5 })).toMatch(/^Customers mention this topic .* mostly positively \(17% negative\)/);
+    expect(defaultDescription({ ...base, negative: 2, negativeShare: 2 / 6 })).toMatch(/mixed sentiment \(33% negative\)/);
+    expect(defaultDescription({ ...base, classified: 0, negativeShare: null })).toMatch(/not available/);
+    expect(ticketBody({ ...entry, candidate: first }, 3, defaults)).toMatch(/^Customers report this problem/);
+  });
+
+  it("says whether an automatically grouped issue was reviewed by a person", () => {
+    const origin = { groupId: "g", method: "average-link-v1" as const, threshold: 0.35, representativeId: "a", populationIds: ["a", "b"] };
+    expect(ticketBody({ ...entry, candidate: { ...entry.candidate, origin } }, 3, defaults)).toContain("Grouped automatically and not yet reviewed by a person");
+    expect(ticketBody({ ...entry, candidate: { ...entry.candidate, origin, review: "Reviewed" } }, 3, defaults)).toContain("then marked as reviewed in Soochana");
+    expect(ticketBody(entry, 3, defaults)).not.toContain("Grouped automatically");
+  });
+
   it("keeps ticket text readable while defusing spreadsheet formulas", () => {
     expect(ticketCell("=1+1 Problem")).toBe('" =1+1 Problem"');
     expect(ticketCell('Say "hi"')).toBe('"Say ""hi"""');
+  });
+});
+
+describe("suggested starting scores", () => {
+  it("suggests severity from sentiment and ratings and confidence from review count, never business impact", () => {
+    const observed = evidenceFor(first, rows, "2026-11-20", "2026-10-15");
+    const suggested = suggestAssessments(observed);
+    // 100% negative and an average rating of 1.5 map to the top of the severity scale.
+    expect(suggested).toMatchObject({ severity: 5, confidence: 2 });
+    expect(suggested).not.toHaveProperty("impact");
+    expect(suggested.reasons.join(" ")).toMatch(/Business impact: not suggested/);
+    const many = Array.from({ length: 12 }, () => observed.evidence[0]);
+    expect(suggestAssessments({ ...observed, evidence: many, negative: 0, negativeShare: 0, averageRating: 5 })).toMatchObject({ severity: 1, confidence: 4 });
+    expect(suggestAssessments({ ...observed, negativeShare: null, averageRating: null }).severity).toBeNull();
   });
 });
 
@@ -275,4 +312,13 @@ it("shows real references from worker results, retains stale evidence, reconcile
   expect(screen.queryByRole("button", { name: "Add Discovered Group" })).toBeNull();
   click("Clear dataset");
   expect(screen.getByRole("heading", { name: "Import feedback to prioritize issues" })).toBeVisible();
+});
+
+it("offers suggested starting scores in the editor and fills only severity and confidence", () => {
+  const update = vi.fn();
+  const draft = { ...first, evidenceIds: ["a", "b"], severity: null, impact: null, confidence: null };
+  render(<CandidateEditor draft={draft} rows={[...rows.values()]} sources={[]} update={update} save={vi.fn()} close={vi.fn()} />);
+  expect(screen.getByRole("group", { name: "Suggested starting scores" })).toHaveTextContent("They are suggestions, not judgements");
+  fireEvent.click(screen.getByRole("button", { name: "Use suggested severity and confidence" }));
+  expect(update).toHaveBeenCalledWith(expect.objectContaining({ severity: 5, confidence: 2, impact: null }));
 });

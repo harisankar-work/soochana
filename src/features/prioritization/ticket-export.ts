@@ -50,12 +50,40 @@ export function labelsFor(candidate: Candidate, evidence: Row[]) {
   return ["customer-feedback", "soochana", ...(candidate.origin ? ["ai-grouped"] : []), ...areas.map(slug).filter(Boolean)].slice(0, 6);
 }
 
+// Opening sentence when the reviewer wrote no description. It follows the group's own sentiment and ratings,
+// so a mostly positive group is not exported as a reported problem.
+export function feedbackTone(observed: Observed): "negative" | "mixed" | "positive" | "unknown" {
+  const signals = [
+    ...(observed.negativeShare !== null ? [observed.negativeShare] : []),
+    ...(observed.averageRating !== null ? [(5 - observed.averageRating) / 4] : []),
+  ];
+  if (!signals.length) return "unknown";
+  const negative = signals.reduce((sum, value) => sum + value, 0) / signals.length;
+  return negative >= 0.5 ? "negative" : negative <= 0.25 ? "positive" : "mixed";
+}
+
+export function defaultDescription(observed: Observed) {
+  const negative = observed.classified ? ` (${share(observed.negative, observed.classified)} negative)` : "";
+  return {
+    negative: "Customers report this problem in the feedback below.",
+    mixed: `Customers raise this topic in the feedback below, with mixed sentiment${negative}. Check which part is a problem.`,
+    positive: `Customers mention this topic in the feedback below, mostly positively${negative}. Confirm there is a problem before planning work.`,
+    unknown: "Customers mention this topic in the feedback below. Sentiment and ratings are not available.",
+  }[feedbackTone(observed)];
+}
+
+function provenance(candidate: Candidate) {
+  if (!candidate.origin) return "";
+  return candidate.review === "Reviewed" ? ". Grouped automatically, then marked as reviewed in Soochana"
+    : ". Grouped automatically and not yet reviewed by a person";
+}
+
 // Ticket body. The "- " bullets render as lists in Markdown and in Jira, and read cleanly as plain text.
 export function ticketBody({ candidate, observed, result }: TicketEntry, imported: number, weights: Weights, { markdown = true } = {}) {
   const bold = (text: string) => markdown ? `**${text}**` : text;
   const { evidence } = observed;
   const lines = [
-    candidate.description.trim() || "Customers report this problem in the feedback below.",
+    candidate.description.trim() || defaultDescription(observed),
     "",
     bold("Evidence"),
     `- ${evidence.length} reviews (${share(evidence.length, imported)} of ${imported} imported)`,
@@ -77,7 +105,7 @@ export function ticketBody({ candidate, observed, result }: TicketEntry, importe
     "- The customer scenario in the quotes above can be reproduced and is fixed.",
     "- Follow-up feedback on this topic falls after release.",
     "",
-    `Source: Soochana export${candidate.origin ? ". Grouped automatically, reviewed by a person before export" : ""}${candidate.illustrative ? ". Illustrative demo assessments" : ""}.`,
+    `Source: Soochana export${provenance(candidate)}${candidate.illustrative ? ". Illustrative demo assessments" : ""}.`,
   ];
   return lines.join("\n");
 }
@@ -91,13 +119,17 @@ export function ticketMarkdown(entry: TicketEntry, imported: number, weights: We
 // The whole queue as one Markdown document, for Notion, Confluence, Linear docs or GitHub.
 export function queueMarkdown(entries: TicketEntry[], imported: number, weights: Weights, datasetName = "feedback") {
   const scored = entries.filter((entry) => entry.result);
-  const header = [
-    `# Customer feedback issues from ${datasetName}`, "",
-    `${entries.length} issues, ${scored.length} scored, from ${imported} imported reviews.`, "",
+  // Table rows must be on consecutive lines; a blank line between them ends the table.
+  const table = [
     "| Rank | Issue | Reviews | Score | Suggested priority |", "| --- | --- | --- | --- | --- |",
     ...entries.map(({ candidate, observed, result, rank }) => `| ${rank ?? "—"} | ${candidate.title.replaceAll("|", "/")} | ${observed.evidence.length} | ${result ? result.total.toFixed(0) : "Unscored"} | ${suggestedPriority(result?.total) || "—"} |`),
-  ];
-  return [...header, "", ...entries.map((entry) => ticketMarkdown(entry, imported, weights))].join("\n\n").replace(/\n{3,}/g, "\n\n");
+  ].join("\n");
+  return [
+    `# Customer feedback issues from ${datasetName}`,
+    `${entries.length} issues, ${scored.length} scored, from ${imported} imported reviews.`,
+    table,
+    ...entries.map((entry) => ticketMarkdown(entry, imported, weights)),
+  ].join("\n\n").replace(/\n{3,}/g, "\n\n");
 }
 
 // Jira's CSV importer needs Summary. Multi-value fields such as Labels repeat the column once per value.

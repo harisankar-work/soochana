@@ -298,6 +298,14 @@ What to take from it:
 - **No grouping cutoff fits every dataset.** Short bank queries want Tight; real complaints want Broad. Balanced is a compromise, so the control and the ungrouped count matter more than the default.
 - **Limits.** Both models are English-only: non-English and code-mixed reviews are mostly called Neutral and grouped by language. Most sets are small (40 to 120 rows), several are assistant-written, and none is a real company's export, so differences under about 5 points are noise. The new in-browser sentiment path was unit-tested and built but not run end to end with live model downloads.
 
+## Milestone 15 export and title fixes
+
+Fixes from the live test on 4 December 2026:
+
+- **Short issue titles.** Discovered groups are named by the two or three words and word pairs that recur in the group and set it apart from the other groups (class-based TF-IDF, in the browser, no model or API), for example "Refund, support, return". When nothing recurs, the title is the start of the representative review, cut to 60 characters.
+- **Suggested starting scores.** The issue editor suggests severity from the group's negative sentiment and average rating, and evidence confidence from its review count, with the reasons shown. They are labelled as suggestions and fill only blank fields when the PM accepts them. Business impact, urgency and effort are never suggested, because the feedback doesn't contain that information.
+- **Honest exports.** A ticket without a written description opens with wording that follows the group's sentiment (problem, mixed, mostly positive or unknown) instead of always "Customers report this problem". Automatically grouped tickets say whether a person marked them as reviewed. The Markdown summary table now renders.
+
 ## Local setup
 
 Use Node.js 22.13 or later in the 22.x line, or Node.js 24 or later, and npm.

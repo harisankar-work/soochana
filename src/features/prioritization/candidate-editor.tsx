@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CellText, Pagination } from "../feedback/preview";
 import { sourceKey, type Row } from "../analytics/calculations";
 import { isAssessment, statuses, validateCandidate, type Candidate } from "./candidates";
+import { evidenceFor, suggestAssessments } from "./scoring";
 
 const PAGE_SIZE = 15;
 const scales = {
@@ -35,6 +36,9 @@ export function CandidateEditor({ draft, rows, sources, update, save, close }: {
   const evidenceChanged = initialEvidence.size !== selected.size || [...selected].some((id) => !initialEvidence.has(id));
   const acknowledge = needsReassessment(draft) || (draft.assessedVersion !== undefined && evidenceChanged);
   const error = validateCandidate(draft, available);
+  const lookup = useMemo(() => new Map(rows.map((row) => [row.record.id, row])), [rows]);
+  const suggested = suggestAssessments(evidenceFor(draft, lookup, null, null));
+  const fillable = (["severity", "confidence"] as const).filter((field) => draft[field] == null && suggested[field] !== null);
 
   function change<Key extends keyof Candidate>(key: Key, value: Candidate[Key]) {
     if (key === "evidenceIds") setConfirmed(false);
@@ -68,11 +72,19 @@ export function CandidateEditor({ draft, rows, sources, update, save, close }: {
               const value = Number(event.target.value);
               change(field, isAssessment(value) ? value : null);
             }}>
-              <option value="">Not assessed</option>
+              <option value="">{field !== "impact" && suggested[field] !== null ? `Not assessed (suggested ${suggested[field]})` : "Not assessed"}</option>
               {scales[field].map((description, index) => <option key={description} value={index + 1}>{index + 1} · {description}</option>)}
             </select></label>
           ))}
         </div>
+        {draft.evidenceIds.length > 0 && <div className="priority-confirm" role="group" aria-label="Suggested starting scores">
+          <p><strong>Suggested starting scores.</strong> These come from this issue&apos;s sentiment, ratings and review count. They are suggestions, not judgements: check them against the reviews before saving.</p>
+          <ul>{suggested.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+          <button type="button" className="import-button" disabled={!fillable.length}
+            onClick={() => update({ ...draft, ...Object.fromEntries(fillable.map((field) => [field, suggested[field]])) })}>
+            Use suggested severity and confidence
+          </button>
+        </div>}
         <div className="preview-controls">
           {([[ "urgency", "Urgency" ], [ "effort", "Effort" ]] as const).map(([key, label]) => <label key={key}>{label} (optional)<select value={draft[key] ?? ""} onChange={(event) => {
             const value = Number(event.target.value);
