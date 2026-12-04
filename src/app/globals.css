@@ -27,8 +27,59 @@
   --neutral: #8a9298;
   --positive: #4f9a7c;
   --shadow: 0 0 0 1px rgb(0 0 0 / .06);
+  --hairline: rgb(0 0 0 / .06);
+  --hover: rgb(0 0 0 / .045);
+  --press: rgb(0 0 0 / .07);
+  --ink-soft: #2c353b;
+  --on-accent: #fff;
+  --focus: rgb(4 111 135 / .45);
+  --danger: #a2453b;
+  --danger-deep: #67241d;
+  --on-danger: #fff;
+  --error-bg: #fff1ed; --error-border: #e6a99d; --error-ink: #742b22;
+  --caution-bg: #fff4d6; --caution-ink: #643d12;
+  --rising-bg: #f8e6e5; --rising-ink: #8c3a3b;
+  --falling-bg: #e3f1eb; --falling-ink: #2f6b53;
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --display: system-ui, -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, sans-serif;
+}
+
+/*
+  Dark: the same hues, re-lit. Surfaces step up in lightness instead of casting shadows; the accent
+  and sentiment tones are raised in lightness (same hue, a little less chroma) so they keep AA contrast,
+  and buttons on the accent switch to dark text because the brighter teal no longer carries white text.
+*/
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --canvas: #0f1417;
+    --surface: #182024;
+    --ink: #e8edf0;
+    --ink-soft: #c9d1d6;
+    --muted: #98a2a9;
+    --border: #2a3439;
+    --field: #5c6870;
+    --accent: #4fb3cc;
+    --accent-deep: #7cc8db;
+    --tint: #12323b;
+    --chrome: rgb(15 20 23 / .78);
+    --negative: #d97a78;
+    --neutral: #78838a;
+    --positive: #5fb391;
+    --shadow: 0 0 0 1px rgb(255 255 255 / .07);
+    --hairline: rgb(255 255 255 / .07);
+    --hover: rgb(255 255 255 / .06);
+    --press: rgb(255 255 255 / .1);
+    --on-accent: #061317;
+    --focus: rgb(79 179 204 / .55);
+    --danger: #e0857a;
+    --danger-deep: #eba59c;
+    --on-danger: #061317;
+    --error-bg: #2b1714; --error-border: #7a3a32; --error-ink: #f2b8ad;
+    --caution-bg: #2e2510; --caution-ink: #f0d08a;
+    --rising-bg: #3a1d1e; --rising-ink: #f1aaa9;
+    --falling-bg: #15302a; --falling-ink: #9ed8bf;
+  }
 }
 
 body {
@@ -42,7 +93,7 @@ body {
 
 h1, h2, h3 { text-wrap: balance; }
 small, .text-xs, .text-sm { letter-spacing: .005em; }
-:focus-visible { outline: 3px solid rgb(4 111 135 / .45); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .skip-link {
   position: absolute;
   z-index: 30;
@@ -50,7 +101,7 @@ small, .text-xs, .text-sm { letter-spacing: .005em; }
   left: .6rem;
   transform: translateY(-150%);
   padding: .5rem 1rem;
-  background: white;
+  background: var(--surface);
   border-radius: .5rem;
 }
 .skip-link:focus { transform: none; }
@@ -62,20 +113,20 @@ small, .text-xs, .text-sm { letter-spacing: .005em; }
   background: var(--chrome);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   backdrop-filter: blur(20px) saturate(160%);
-  box-shadow: 0 1px 0 rgb(0 0 0 / .06);
+  box-shadow: 0 1px 0 var(--hairline);
 }
-@media (min-width: 64rem) { .sidebar { box-shadow: 1px 0 0 rgb(0 0 0 / .06); } }
+@media (min-width: 64rem) { .sidebar { box-shadow: 1px 0 0 var(--hairline); } }
 .brand { @apply mb-1 inline-flex min-h-11 items-center gap-2.5 px-2 lg:mb-6; font: 650 1.0625rem/1 var(--display); letter-spacing: -.01em; }
-.brand-mark { @apply grid size-7 place-items-center rounded-[.45rem]; background: var(--ink); color: white; }
+.brand-mark { @apply grid size-7 place-items-center rounded-[.45rem]; background: var(--ink); color: var(--canvas); }
 .nav-list { @apply -mx-1 flex gap-0.5 overflow-x-auto lg:mx-0 lg:grid lg:overflow-visible; scrollbar-width: none; }
 .nav-link {
   @apply flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm leading-snug font-medium whitespace-nowrap;
-  color: #2c353b;
+  color: var(--ink-soft);
   transition: transform 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
 .nav-link svg { flex-shrink: 0; color: var(--muted); }
-.nav-link:active { transform: scale(.97); background: rgb(0 0 0 / .07); }
-.nav-link[aria-current="page"] { background: rgb(0 0 0 / .07); color: var(--ink); font-weight: 600; }
+.nav-link:active { transform: scale(.97); background: var(--press); }
+.nav-link[aria-current="page"] { background: var(--press); color: var(--ink); font-weight: 600; }
 .nav-link[aria-current="page"] svg { color: var(--accent); }
 
 main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px-12 lg:pt-12; }
@@ -100,7 +151,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .hero-actions { @apply mt-7 flex flex-wrap items-center gap-x-5 gap-y-3; }
 .primary-link {
   @apply inline-flex min-h-11 items-center gap-1.5 rounded-full px-5 py-2 text-[.9375rem] font-semibold;
-  background: var(--accent); color: white;
+  background: var(--accent); color: var(--on-accent);
   transition: transform 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
 .primary-link:active { transform: scale(.97); }
@@ -115,7 +166,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .sorter-quotes li {
   @apply truncate rounded-lg px-3 py-2 text-[.8125rem];
   background: var(--surface);
-  color: #2c353b;
+  color: var(--ink-soft);
   box-shadow: inset 3px 0 0 var(--tone, var(--neutral));
 }
 .sorter-quotes [data-tone="Negative"] { --tone: var(--negative); }
@@ -171,7 +222,8 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 }
 @media (prefers-contrast: more) {
   :root { --muted: #454e54; --border: #8a9298; --field: #616a71; }
-  .sidebar { background: var(--canvas); backdrop-filter: none; box-shadow: 0 0 0 1px #616a71; }
+  @media (prefers-color-scheme: dark) { :root { --muted: #b4bdc3; --border: #5c6870; --field: #78838a; } }
+  .sidebar { background: var(--canvas); backdrop-filter: none; box-shadow: 0 0 0 1px var(--field); }
 }
 
 .section { @apply mt-6; }
@@ -188,7 +240,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .import-steps li { @apply flex items-center gap-2 text-sm font-semibold; color: var(--muted); }
 .import-steps li span { @apply grid size-6 place-items-center rounded-full text-xs font-bold; background: var(--tint); }
 .import-steps [aria-current="step"] { @apply font-bold underline underline-offset-4; color: var(--accent); }
-.import-steps [aria-current="step"] span { @apply text-white; background: var(--accent); }
+.import-steps [aria-current="step"] span { background: var(--accent); color: var(--on-accent); }
 
 .import-panel { @apply grid min-w-0 gap-4 p-4 sm:p-6; }
 .import-panel h2 { @apply text-xl font-bold; letter-spacing: -.015em; }
@@ -205,10 +257,10 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 
 .import-actions { @apply flex flex-wrap items-center gap-2; }
 .import-button { @apply inline-flex min-h-10 max-w-full items-center justify-center rounded-lg border px-3.5 py-2 text-sm leading-snug font-semibold; border-color: var(--border); background: var(--surface); color: var(--accent); }
-.import-primary { border-color: var(--accent); background: var(--accent); color: white; }
-.import-danger { border-color: #a2453b; background: #a2453b; color: white; }
+.import-primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.import-danger { border-color: var(--danger); background: var(--danger); color: var(--on-danger); }
 .import-button:disabled { @apply cursor-not-allowed; background: var(--canvas); color: var(--muted); border-color: var(--border); }
-.import-error { @apply rounded-lg border px-3 py-2 text-sm font-semibold; border-color: #e6a99d; background: #fff1ed; color: #742b22; }
+.import-error { @apply rounded-lg border px-3 py-2 text-sm font-semibold; border-color: var(--error-border); background: var(--error-bg); color: var(--error-ink); }
 
 .mapping-fields, .preview-controls { @apply grid min-w-0 gap-3 sm:grid-cols-2; }
 .mapping-fields label, .preview-controls label { @apply block min-w-0 text-sm font-bold; }
@@ -248,7 +300,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .issue-card h3 { @apply font-bold; }
 .issue-evidence { @apply grid w-full min-w-0 gap-3; }
 .issue-evidence label { @apply block text-sm font-bold; }
-.issue-caution { @apply rounded-md px-3 py-2 text-sm; background: #fff4d6; color: #643d12; }
+.issue-caution { @apply rounded-md px-3 py-2 text-sm; background: var(--caution-bg); color: var(--caution-ink); }
 
 .analytics-dashboard, .analytics-dashboard .panel { min-width: 0; }
 .analytics-filters, .analytics-metrics { @apply grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-5; }
@@ -275,8 +327,8 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .analytics-trend-bar { @apply relative block w-5 rounded-t; background: var(--accent); }
 .analytics-source-table { min-width: 29rem; }
 .trend-badge { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold; background: var(--tint); }
-.trend-rising { background: #f8e6e5; color: #8c3a3b; }
-.trend-falling { background: #e3f1eb; color: #2f6b53; }
+.trend-rising { background: var(--rising-bg); color: var(--rising-ink); }
+.trend-falling { background: var(--falling-bg); color: var(--falling-ink); }
 .trend-detail p { @apply flex flex-wrap items-center gap-2; }
 .trend-history-row { @apply mt-1 flex items-end gap-3; }
 .trend-history { @apply flex h-8 items-end gap-1; }
@@ -318,14 +370,14 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 
 /* Hover only where a real pointer hovers */
 @media (hover: hover) and (pointer: fine) {
-  .nav-link:hover { background: rgb(0 0 0 / .045); }
+  .nav-link:hover { background: var(--hover); }
   .primary-link:hover { background: var(--accent-deep); }
   .hero-upload:hover { @apply underline underline-offset-4; }
   .workflow-list p a:hover { @apply underline underline-offset-2; }
   .import-button:hover:not(:disabled) { cursor: pointer; background: var(--canvas); }
-  .import-primary:hover:not(:disabled) { color: white; }
+  .import-primary:hover:not(:disabled) { color: var(--on-accent); }
   .import-primary:hover:not(:disabled) { border-color: var(--accent-deep); background: var(--accent-deep); }
-  .import-danger:hover:not(:disabled) { border-color: #67241d; background: #67241d; }
+  .import-danger:hover:not(:disabled) { border-color: var(--danger-deep); background: var(--danger-deep); }
   .analytics-bar-button:hover:not(:disabled), .analytics-trend button:hover { background: var(--tint); }
 }
 .import-note, .page-header p, .more-info p { max-width: 65ch; }
