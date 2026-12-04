@@ -44,7 +44,7 @@ function Comparison({ active, baseline, entries }: { active: Ranked[]; baseline:
   const moved = active.filter(({ id, rank }) => baseline.get(id)?.rank !== rank).length;
   return <>
     <p role="status">{moved ? `${moved} ranked issues changed position against defaults.` : "Rank positions match the default weights."}</p>
-    <p className="import-note">Each driver is the largest absolute change in weighted contribution. Rank movement also depends on changes to other issues.</p>
+    <details className="import-note more-info"><summary>How drivers are measured</summary><p>Each driver is the largest absolute change in weighted contribution. Rank movement also depends on changes to other issues.</p></details>
     <div className="import-table-scroll" role="region" aria-label="Sensitivity comparison table" tabIndex={0}>
       <table className="import-table priority-comparison">
         <caption className="sr-only">Default and current weight sensitivity</caption>
@@ -200,7 +200,7 @@ function Workspace({ dataset, session }: { dataset: Session["dataset"]; session:
         <summary>How the priority score works</summary>
         <p>Each issue gets up to 100 points from four factors. Frequency counts its supporting reviews: {frequencyBenchmark} or more earns full credit, half that earns half. Severity, business impact and evidence confidence are your 1 to 5 ratings, where 1 earns nothing and 5 earns full credit. The weights below set how much each factor counts. An issue is scored once all three ratings are set.</p>
       </details>
-      <p className="import-note">Weights must total 100%. They reflect investigation preferences. Manual and discovered evidence counts come from different selection processes, and the ranking can reflect selection bias. Use the candidate type filter to compare within one provenance.</p>
+      <details className="import-note more-info"><summary>About the weights</summary><p>Weights must total 100%. They reflect investigation preferences. Manual and discovered evidence counts come from different selection processes, and the ranking can reflect selection bias. Use the candidate type filter to compare within one provenance.</p></details>
       <div className="preview-controls priority-fields">
         {factors.map((factor) => <label key={factor}>{factorLabels[factor]} weight (%)<input type="number" min="0" max="100" step="any" value={weightInputs[factor]}
           aria-invalid={!valid || undefined} onChange={(event) => setWeightInputs({ ...weightInputs, [factor]: event.target.value })} /></label>)}
@@ -228,7 +228,7 @@ function Workspace({ dataset, session }: { dataset: Session["dataset"]; session:
         remove={() => { remove(open.candidate.id); setOpenId(null); }} />}
       <section className="panel import-panel" aria-labelledby="priority-sensitivity">
         <h2 id="priority-sensitivity">Weight sensitivity</h2>
-        <p className="import-note">Default weights are 30% frequency, 30% severity, 25% business impact, and 15% evidence confidence. Comparison uses the full scored queue.</p>
+        <details className="import-note more-info"><summary>Default weights</summary><p>Default weights are 30% frequency, 30% severity, 25% business impact, and 15% evidence confidence. Comparison uses the full scored queue.</p></details>
         <Comparison active={active} baseline={baseline} entries={entryMap} />
       </section>
     </> : <p>No issues in the queue. Add a manual issue to start reviewing feedback.</p>}

@@ -45,7 +45,7 @@ function SentimentResults({ predictions, records }: { predictions: Prediction[];
   return (
     <>
       <h3 className="font-bold">Review predictions</h3>
-      <p className="import-note">Confidence is the model’s assigned score. The review threshold helps identify predictions to inspect manually.</p>
+      <details className="import-note more-info"><summary>What confidence means</summary><p>Confidence is the model’s assigned score. The review threshold helps identify predictions to inspect manually.</p></details>
       <div className="preview-controls">
         <label>Search predictions<input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></label>
         <label>Filter sentiment<select value={filter} onChange={(event) => { setFilter(event.target.value as Label | ""); setPage(1); }}>
@@ -98,7 +98,7 @@ export function SentimentPanel() {
     <section className="panel import-panel" aria-labelledby="sentiment-title">
       <h2 id="sentiment-title">AI Sentiment Analysis</h2>
       <p>Model <a className="underline underline-offset-4" href={`https://huggingface.co/${MODEL_ID}`}>Twitter RoBERTa Sentiment</a></p>
-      <p className="import-note">The browser downloads the model (about 120 MiB plus runtime files) and analyses feedback locally. It can reuse cached model files when available. Reviews and predictions stay in memory until you refresh or close this tab.</p>
+      <details className="import-note more-info"><summary>What runs in your browser</summary><p>The browser downloads the model (about 120 MiB plus runtime files) and analyses feedback locally. It can reuse cached model files when available. Reviews and predictions stay in memory until you refresh or close this tab.</p></details>
       <div className="preview-controls">
         <label>Records to analyse
           <input className="sentiment-count" type="number" min="1" max={maximum} step="1" value={count ?? maximum} disabled={busy}
@@ -128,7 +128,7 @@ export function SentimentPanel() {
               <dl className="quality-stats">
                 {labels.map((label) => {
                   const total = analysis.predictions.filter((prediction) => prediction.label === label).length;
-                  return <div key={label}><dt>{label}</dt><dd>{total}<meter className="sentiment-progress" min={0} max={completed} value={total} aria-label={`${label} among analysed records`} /></dd></div>;
+                  return <div key={label} data-tone={label}><dt>{label}</dt><dd>{total}<meter className="sentiment-progress" min={0} max={completed} value={total} aria-label={`${label} among analysed records`} /></dd></div>;
                 })}
               </dl>
               <SentimentResults predictions={analysis.predictions} records={dataset.records} />
@@ -136,8 +136,10 @@ export function SentimentPanel() {
           )}
         </>
       )}
-      <p className="import-note">The model often calls factual complaints Neutral. When it does, a 1–2★ rating marks the review Negative, and 3–5★ keep the model’s label. Feedback without a rating, such as support tickets, is compared with general descriptions of something going wrong, using the grouping model (about 22 MiB more, downloaded only if needed), and marked Negative if it reads as a problem report. This check is rough: it also flags some plain factual statements. The reason and the model’s own label are shown.</p>
-      <p className="import-note">The models are English-only: non-English and code-mixed reviews (such as Hinglish) are usually called Neutral. The model was trained on English tweets. Product feedback, sarcasm, negation, mixed or very short reviews, and other languages can produce misleading results. Long text may be truncated for inference. The original review remains available.</p>
+      <details className="import-note more-info"><summary>How sentiment is decided and its limits</summary>
+        <p>The model often calls factual complaints Neutral. When it does, a 1–2★ rating marks the review Negative, and 3–5★ keep the model’s label. Feedback without a rating, such as support tickets, is compared with general descriptions of something going wrong, using the grouping model (about 22 MiB more, downloaded only if needed), and marked Negative if it reads as a problem report. This check is rough: it also flags some plain factual statements. The reason and the model’s own label are shown.</p>
+        <p>The models are English-only: non-English and code-mixed reviews (such as Hinglish) are usually called Neutral. The model was trained on English tweets. Product feedback, sarcasm, negation, mixed or very short reviews, and other languages can produce misleading results. Long text may be truncated for inference. The original review remains available.</p>
+      </details>
     </section>
   );
 }

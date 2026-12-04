@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import "@fontsource-variable/manrope";
-import "@fontsource-variable/newsreader";
 import { AppShell } from "@/components/layout/app-shell";
 import { DemoStatus } from "@/features/demo/demo-controls";
 import { FeedbackSession } from "@/features/feedback/session";
