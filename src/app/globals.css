@@ -48,9 +48,10 @@
   Dark: the same hues, re-lit. Surfaces step up in lightness instead of casting shadows; the accent
   and sentiment tones are raised in lightness (same hue, a little less chroma) so they keep AA contrast,
   and buttons on the accent switch to dark text because the brighter teal no longer carries white text.
+  It follows the system setting unless the sidebar switch sets data-theme on <html>.
 */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --canvas: #0f1417;
     --surface: #182024;
@@ -80,6 +81,36 @@
     --rising-bg: #3a1d1e; --rising-ink: #f1aaa9;
     --falling-bg: #15302a; --falling-ink: #9ed8bf;
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0f1417;
+  --surface: #182024;
+  --ink: #e8edf0;
+  --ink-soft: #c9d1d6;
+  --muted: #98a2a9;
+  --border: #2a3439;
+  --field: #5c6870;
+  --accent: #4fb3cc;
+  --accent-deep: #7cc8db;
+  --tint: #12323b;
+  --chrome: rgb(15 20 23 / .78);
+  --negative: #d97a78;
+  --neutral: #78838a;
+  --positive: #5fb391;
+  --shadow: 0 0 0 1px rgb(255 255 255 / .07);
+  --hairline: rgb(255 255 255 / .07);
+  --hover: rgb(255 255 255 / .06);
+  --press: rgb(255 255 255 / .1);
+  --on-accent: #061317;
+  --focus: rgb(79 179 204 / .55);
+  --danger: #e0857a;
+  --danger-deep: #eba59c;
+  --on-danger: #061317;
+  --error-bg: #2b1714; --error-border: #7a3a32; --error-ink: #f2b8ad;
+  --caution-bg: #2e2510; --caution-ink: #f0d08a;
+  --rising-bg: #3a1d1e; --rising-ink: #f1aaa9;
+  --falling-bg: #15302a; --falling-ink: #9ed8bf;
 }
 
 body {
@@ -116,6 +147,14 @@ small, .text-xs, .text-sm { letter-spacing: .005em; }
   box-shadow: 0 1px 0 var(--hairline);
 }
 @media (min-width: 64rem) { .sidebar { box-shadow: 1px 0 0 var(--hairline); } }
+.sidebar-top { @apply flex items-center justify-between gap-2 lg:mb-6; }
+.sidebar-top .brand { @apply mb-1 lg:mb-0; }
+.theme-toggle {
+  @apply grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg;
+  color: var(--muted);
+  transition: transform 120ms var(--ease-out), background-color 120ms var(--ease-out);
+}
+.theme-toggle:active { transform: scale(.97); background: var(--press); }
 .brand { @apply mb-1 inline-flex min-h-11 items-center gap-2.5 px-2 lg:mb-6; font: 650 1.0625rem/1 var(--display); letter-spacing: -.01em; }
 .brand-mark { @apply grid size-7 place-items-center rounded-[.45rem]; background: var(--ink); color: var(--canvas); }
 .nav-list { @apply -mx-1 flex gap-0.5 overflow-x-auto lg:mx-0 lg:grid lg:overflow-visible; scrollbar-width: none; }
@@ -215,14 +254,15 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; }
-  .nav-link:active, .primary-link:active, .hero-upload:active, .import-button:active:not(:disabled) { transform: none; }
+  .nav-link:active, .theme-toggle:active, .primary-link:active, .hero-upload:active, .import-button:active:not(:disabled) { transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .sidebar { background: var(--canvas); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
   :root { --muted: #454e54; --border: #8a9298; --field: #616a71; }
-  @media (prefers-color-scheme: dark) { :root { --muted: #b4bdc3; --border: #5c6870; --field: #78838a; } }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --muted: #b4bdc3; --border: #5c6870; --field: #78838a; } }
+  :root[data-theme="dark"] { --muted: #b4bdc3; --border: #5c6870; --field: #78838a; }
   .sidebar { background: var(--canvas); backdrop-filter: none; box-shadow: 0 0 0 1px var(--field); }
 }
 
@@ -370,7 +410,8 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 
 /* Hover only where a real pointer hovers */
 @media (hover: hover) and (pointer: fine) {
-  .nav-link:hover { background: var(--hover); }
+  .nav-link:hover, .theme-toggle:hover { background: var(--hover); }
+  .theme-toggle:hover { color: var(--ink); }
   .primary-link:hover { background: var(--accent-deep); }
   .hero-upload:hover { @apply underline underline-offset-4; }
   .workflow-list p a:hover { @apply underline underline-offset-2; }
