@@ -3,7 +3,6 @@ import Link from "next/link";
 import { PreparedDemoButton } from "@/features/demo/demo-controls";
 import { DashboardData } from "@/features/analytics/dashboard";
 import { PageHeader } from "@/components/layout/app-shell";
-import { SignalSorter } from "@/components/home/signal-sorter";
 
 const workflow = [
   { label: "Upload Feedback", detail: <>A CSV, pasted rows or a Google Sheets link. <a href="/demo/soochana-demo.csv" download>Sample CSV</a></> },
@@ -25,7 +24,6 @@ export default function Dashboard() {
             <PreparedDemoButton label="See a finished example" className="hero-upload" />
           </div>
         </div>
-        <SignalSorter />
       </section>
 
       <section className="workflow" aria-labelledby="workflow">

@@ -6,10 +6,10 @@ import { usePathname } from "next/navigation";
 import { ThemeToggle } from "./theme-toggle";
 
 const destinations = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/feedback", label: "Feedback Analysis", icon: MessagesSquare },
-  { href: "/issues", label: "Issue Explorer", icon: Compass },
-  { href: "/prioritization", label: "Prioritization", icon: Target },
+  { href: "/", label: "Dashboard", short: "Home", icon: LayoutDashboard },
+  { href: "/feedback", label: "Feedback Analysis", short: "Feedback", icon: MessagesSquare },
+  { href: "/issues", label: "Issue Explorer", short: "Issues", icon: Compass },
+  { href: "/prioritization", label: "Prioritization", short: "Priorities", icon: Target },
 ];
 
 export function Navigation() {
@@ -26,11 +26,12 @@ export function Navigation() {
       </div>
       <nav aria-label="Main navigation">
         <ul className="nav-list">
-          {destinations.map(({ href, label, icon: Icon }) => (
+          {destinations.map(({ href, label, short, icon: Icon }) => (
             <li key={href}>
-              <Link href={href} aria-current={pathname === href ? "page" : undefined} className="nav-link">
+              <Link href={href} aria-label={label} aria-current={pathname === href ? "page" : undefined} className="nav-link">
                 <Icon aria-hidden="true" size={18} />
-                <span>{label}</span>
+                <span className="nav-label">{label}</span>
+                <span className="nav-label-short" aria-hidden="true">{short}</span>
               </Link>
             </li>
           ))}
