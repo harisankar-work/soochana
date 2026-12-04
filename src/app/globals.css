@@ -40,6 +40,14 @@
   --caution-bg: #fff4d6; --caution-ink: #643d12;
   --rising-bg: #f8e6e5; --rising-ink: #8c3a3b;
   --falling-bg: #e3f1eb; --falling-ink: #2f6b53;
+  /* Liquid Glass: the navigation layer floats over content as a lit, translucent material */
+  --glass: rgb(255 255 255 / .58);
+  --glass-lens: rgb(255 255 255 / .82);
+  --glass-sheen: rgb(255 255 255 / .55);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 0 0 1px rgb(255 255 255 / .5), inset 0 -1px 0 rgb(20 28 33 / .05);
+  --glass-lift: 0 12px 32px -10px rgb(20 28 33 / .16), 0 1px 2px rgb(20 28 33 / .06);
+  --glow-a: rgb(4 111 135 / .09);
+  --glow-b: rgb(79 154 124 / .06);
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --display: system-ui, -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, sans-serif;
 }
@@ -80,6 +88,20 @@
     --caution-bg: #2e2510; --caution-ink: #f0d08a;
     --rising-bg: #3a1d1e; --rising-ink: #f1aaa9;
     --falling-bg: #15302a; --falling-ink: #9ed8bf;
+  --glass: rgb(30 39 44 / .58);
+  --glass-lens: rgb(255 255 255 / .1);
+  --glass-sheen: rgb(255 255 255 / .07);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 0 0 1px rgb(255 255 255 / .07);
+  --glass-lift: 0 14px 36px -10px rgb(0 0 0 / .65), 0 1px 2px rgb(0 0 0 / .4);
+  --glow-a: rgb(79 179 204 / .11);
+  --glow-b: rgb(95 179 145 / .05);
+    --glass: rgb(30 39 44 / .58);
+    --glass-lens: rgb(255 255 255 / .1);
+    --glass-sheen: rgb(255 255 255 / .07);
+    --glass-rim: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 0 0 1px rgb(255 255 255 / .07);
+    --glass-lift: 0 14px 36px -10px rgb(0 0 0 / .65), 0 1px 2px rgb(0 0 0 / .4);
+    --glow-a: rgb(79 179 204 / .11);
+    --glow-b: rgb(95 179 145 / .05);
   }
 }
 :root[data-theme="dark"] {
@@ -115,7 +137,12 @@
 
 body {
   min-width: 0;
-  background: var(--canvas);
+  /* Faint ambient light gives the glass something to bend; content panels stay solid */
+  background:
+    radial-gradient(48rem 32rem at 6% -8%, var(--glow-a), transparent 70%),
+    radial-gradient(40rem 28rem at 100% -4%, var(--glow-b), transparent 70%),
+    var(--canvas);
+  background-attachment: fixed;
   color: var(--ink);
   font: 100%/1.55 system-ui, -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -137,21 +164,28 @@ small, .text-xs, .text-sm { letter-spacing: .005em; }
 }
 .skip-link:focus { transform: none; }
 
-/* Shell: a light translucent sidebar (top bar on phones) with content scrolling beneath */
-.app-shell { @apply grid min-h-dvh grid-cols-[minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)]; }
+/* Shell: the sidebar (a top bar on phones) is a floating Liquid Glass pane; content scrolls beneath it */
+.app-shell { @apply grid min-h-dvh grid-cols-[minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)]; }
 .sidebar {
-  @apply sticky top-0 z-20 px-3 py-2 lg:h-dvh lg:px-3 lg:py-6;
-  background: var(--chrome);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
-  box-shadow: 0 1px 0 var(--hairline);
+  @apply sticky top-2 z-20 mx-2 mt-2 rounded-[1.25rem] px-3 py-2 lg:top-3 lg:m-3 lg:h-[calc(100dvh-1.5rem)] lg:rounded-[1.5rem] lg:px-3 lg:py-6;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--glass-rim), var(--glass-lift);
 }
-@media (min-width: 64rem) { .sidebar { box-shadow: 1px 0 0 var(--hairline); } }
+/* Specular sheen: light catching the top of the material */
+.sidebar::before {
+  content: ""; @apply pointer-events-none absolute inset-0; border-radius: inherit;
+  background: linear-gradient(180deg, var(--glass-sheen), transparent 38%);
+}
+.sidebar > * { position: relative; }
 .sidebar-top { @apply flex items-center justify-between gap-2 lg:mb-6; }
 .sidebar-top .brand { @apply mb-1 lg:mb-0; }
 .theme-toggle {
-  @apply grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg;
-  color: var(--muted);
+  @apply grid size-9 shrink-0 cursor-pointer place-items-center rounded-full;
+  color: var(--ink-soft);
+  background: var(--glass-lens);
+  box-shadow: var(--glass-rim), 0 1px 2px rgb(20 28 33 / .08);
   transition: transform 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
 .theme-toggle:active { transform: scale(.97); background: var(--press); }
@@ -165,7 +199,8 @@ small, .text-xs, .text-sm { letter-spacing: .005em; }
 }
 .nav-link svg { flex-shrink: 0; color: var(--muted); }
 .nav-link:active { transform: scale(.97); background: var(--press); }
-.nav-link[aria-current="page"] { background: var(--press); color: var(--ink); font-weight: 600; }
+/* The current page sits under a clearer lens of glass */
+.nav-link[aria-current="page"] { background: var(--glass-lens); box-shadow: var(--glass-rim), 0 1px 3px rgb(20 28 33 / .08); color: var(--ink); font-weight: 600; }
 .nav-link[aria-current="page"] svg { color: var(--accent); }
 
 main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px-12 lg:pt-12; }
@@ -191,6 +226,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .primary-link {
   @apply inline-flex min-h-11 items-center gap-1.5 rounded-full px-5 py-2 text-[.9375rem] font-semibold;
   background: var(--accent); color: var(--on-accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 4px 14px -4px color-mix(in oklab, var(--accent) 55%, transparent);
   transition: transform 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
 .primary-link:active { transform: scale(.97); }
@@ -257,13 +293,16 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
   .nav-link:active, .theme-toggle:active, .primary-link:active, .hero-upload:active, .import-button:active:not(:disabled) { transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .sidebar { background: var(--canvas); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body { background: var(--canvas); }
+  .sidebar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sidebar::before { display: none; }
 }
 @media (prefers-contrast: more) {
   :root { --muted: #454e54; --border: #8a9298; --field: #616a71; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --muted: #b4bdc3; --border: #5c6870; --field: #78838a; } }
   :root[data-theme="dark"] { --muted: #b4bdc3; --border: #5c6870; --field: #78838a; }
-  .sidebar { background: var(--canvas); backdrop-filter: none; box-shadow: 0 0 0 1px var(--field); }
+  .sidebar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px var(--field); }
+  .sidebar::before { display: none; }
 }
 
 .section { @apply mt-6; }
