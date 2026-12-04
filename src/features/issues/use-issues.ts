@@ -15,7 +15,7 @@ type Analysis = {
 };
 
 type GroupingMode = "complete-link-v1" | "average-link-v1";
-// Demo and CSV imports share one default: average-link at 0.45.
+// Demo and CSV imports share one default: average-link at the Balanced cutoff.
 export const groupingDefaults = { "complete-link-v1": COMPLETE_LINK_THRESHOLD, "average-link-v1": DEFAULT_THRESHOLD } as const;
 
 export type GroupingStatus =

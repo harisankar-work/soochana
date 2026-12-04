@@ -2,7 +2,8 @@ import { act, fireEvent, render, renderHook, screen, within } from "@testing-lib
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedbackSession, useFeedbackSession } from "@/features/feedback/session";
 import { SentimentPanel } from "@/features/sentiment/sentiment-panel";
-import { parsePrediction, type WorkerEvent, type WorkerRequest } from "@/features/sentiment/protocol";
+import { needsProblemCheck, OTHER_SENTENCES, parsePrediction, PROBLEM_MARGIN, PROBLEM_SENTENCES, problemMargin, type WorkerEvent, type WorkerRequest } from "@/features/sentiment/protocol";
+import { problemPrototypes } from "@/features/sentiment/problem-check";
 import type { FeedbackRecord } from "@/features/feedback/validation";
 import { useSentiment } from "@/features/sentiment/use-sentiment";
 
@@ -46,34 +47,41 @@ describe("model score validation", () => {
   ])("rejects invalid or incomplete probability output", (values) => {
     expect(parsePrediction("record", values)).toBeNull();
   });
-  it("labels Neutral complaints with a problem phrase Negative and keeps the model's view", () => {
-    expect(parsePrediction("record", neutral, "The payment page timed out and charged my card twice.")).toMatchObject({
-      label: "Negative", confidence: 0.12, rule: { phrase: "charged my card twice", modelLabel: "Neutral" },
+  it("uses a 1–2★ rating to turn a model Neutral into Negative and keeps the model's view", () => {
+    expect(parsePrediction("record", neutral, { rating: 2 })).toMatchObject({
+      label: "Negative", confidence: 0.12, reason: { kind: "rating", rating: 2, modelLabel: "Neutral" },
     });
-    expect(parsePrediction("record", neutral, "The refund hasn’t reached my card after ten days.")).toMatchObject({ label: "Negative" });
-    expect(parsePrediction("record", neutral, "My order arrived at 7 PM.")).toMatchObject({ label: "Neutral" });
-    expect(parsePrediction("record", neutral, "Support spotted the duplicate charge and fixed it.")).toMatchObject({ label: "Neutral" });
-    expect(parsePrediction("record", positive, "It crashed once but the update is great.")).toMatchObject({ label: "Positive" });
-    expect(parsePrediction("record", neutral, "Charged my card twice.")?.rule).toBeDefined();
-    expect(parsePrediction("record", neutral)?.rule).toBeUndefined();
+    expect(parsePrediction("record", neutral, { rating: 3 })).toMatchObject({ label: "Neutral" });
+    expect(parsePrediction("record", positive, { rating: 1 })).toMatchObject({ label: "Positive" });
+    expect(parsePrediction("record", neutral, { rating: null })?.reason).toBeUndefined();
   });
-  // Idioms found when the rule was run on an unseen clothing-review dataset.
-  it.each([
-    "I have never received so many compliments on a dress.",
-    "It keeps me cozy in my freezing office.",
-    "The skirt length just did not work for me.",
-    "It doesn't work with any of my jeans.",
-    "They need to be broken in a bit like most new jeans.",
-  ])("leaves everyday idioms Neutral: %s", (text) => {
-    expect(parsePrediction("record", neutral, text)).toMatchObject({ label: "Neutral" });
+  it("marks a model Neutral as a problem report only above the frozen margin", () => {
+    expect(parsePrediction("record", neutral, { problemMargin: PROBLEM_MARGIN })).toMatchObject({
+      label: "Negative", reason: { kind: "problem-report", modelLabel: "Neutral" },
+    });
+    expect(parsePrediction("record", neutral, { problemMargin: PROBLEM_MARGIN - 0.001 })).toMatchObject({ label: "Neutral" });
+    expect(parsePrediction("record", neutral, { problemMargin: NaN })).toMatchObject({ label: "Neutral" });
+    expect(parsePrediction("record", positive, { problemMargin: 0.5 })).toMatchObject({ label: "Positive" });
+    // Any rating is the customer's own verdict, so the check runs only on unrated feedback.
+    expect(parsePrediction("record", neutral, { rating: 3, problemMargin: 0.5 })).toMatchObject({ label: "Neutral" });
+    expect(parsePrediction("record", neutral, { rating: 5, problemMargin: 0.5 })).toMatchObject({ label: "Neutral" });
+    expect(parsePrediction("record", neutral, { rating: 1, problemMargin: 0.5 })?.reason?.kind).toBe("rating");
+    expect(needsProblemCheck(null)).toBe(true);
+    expect(needsProblemCheck(undefined)).toBe(true);
+    expect(needsProblemCheck(3)).toBe(false);
   });
-  it.each([
-    "I never received my order.",
-    "The app freezes on the payment screen.",
-    "The code didn't work.",
-    "The zipper was broken.",
-  ])("still flags real problems: %s", (text) => {
-    expect(parsePrediction("record", neutral, text)).toMatchObject({ label: "Negative" });
+  it("scores the margin as closest problem sentence minus closest other sentence", () => {
+    expect(problemMargin([1, 0], [[0.8, 0.6], [0, 1]], [[0.6, 0.8]])).toBeCloseTo(0.2);
+    expect(problemMargin([0, 1], [[0.8, 0.6]], [[0.6, 0.8], [0, 1]])).toBeCloseTo(-0.4);
+  });
+  it("ships stored vectors for exactly the sentences in protocol.ts", () => {
+    const { problems, others } = problemPrototypes();
+    expect(problems).toHaveLength(PROBLEM_SENTENCES.length);
+    expect(others).toHaveLength(OTHER_SENTENCES.length);
+    for (const vector of [...problems, ...others]) expect(Math.hypot(...vector)).toBeCloseTo(1, 3);
+    // A sentence scores itself as a problem report, and a non-problem sentence does not.
+    expect(problemMargin(problems[0], problems, others)).toBeGreaterThan(PROBLEM_MARGIN);
+    expect(problemMargin(others[2], problems, others)).toBeLessThan(0);
   });
 });
 
@@ -89,7 +97,7 @@ describe("analysis worker lifecycle", () => {
     });
     expect(result.current.analysis.phase).toBe("preparing");
     const worker = FakeWorker.workers[0];
-    expect(worker.postMessage).toHaveBeenCalledExactlyOnceWith({ run: 1, records: records.map(({ id, text }) => ({ id, text })) });
+    expect(worker.postMessage).toHaveBeenCalledExactlyOnceWith({ run: 1, records: records.map(({ id, text, rating }) => ({ id, text, rating })) });
     worker.emit(null as unknown as WorkerEvent);
     worker.emit({ run: 1, type: "download", progress: Infinity });
     expect(result.current.analysis.progress).toBeUndefined();

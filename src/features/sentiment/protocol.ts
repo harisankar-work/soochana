@@ -5,27 +5,34 @@ export const MAX_ANALYSIS_COUNT = 10_000;
 export const labels = ["Negative", "Neutral", "Positive"] as const;
 export type Label = (typeof labels)[number];
 
+// Why a model Neutral was shown as Negative. The model's own label is kept so a PM can see and overrule the change.
+export type Reason =
+  | { kind: "rating"; rating: number; modelLabel: Label }
+  | { kind: "problem-report"; margin: number; modelLabel: Label };
+
 export type Prediction = {
   feedbackId: string;
   label: Label;
   confidence: number;
   scores: Record<Label, number>;
-  // Set when a problem phrase turned the model's Neutral into Negative.
-  rule?: { phrase: string; modelLabel: Label };
+  reason?: Reason;
   modelId: typeof MODEL_ID;
   modelRevision: typeof MODEL_REVISION;
 };
 
-export type WorkerRequest = { run: number; records: { id: string; text: string }[] };
+export type WorkerRequest = { run: number; records: { id: string; text: string; rating?: number | null }[] };
 export type WorkerEvent = { run: number } & (
   | { type: "download"; progress?: number }
   | { type: "initialize" | "analyse" | "done" }
-  | { type: "result"; id: string; scores: unknown }
+  | { type: "result"; id: string; scores: unknown; problemMargin?: number }
   | { type: "row-error"; id: string }
   | { type: "error"; message: string }
 );
 
-export function parsePrediction(feedbackId: string, values: unknown, text?: string): Prediction | null {
+// Extra evidence for one review. Rating comes from the CSV. problemMargin is set by the worker for model-Neutral rows.
+export type Evidence = { rating?: number | null; problemMargin?: number | null };
+
+export function parsePrediction(feedbackId: string, values: unknown, evidence: Evidence = {}): Prediction | null {
   if (!Array.isArray(values) || values.length !== labels.length) return null;
   const scores = new Map<Label, number>();
   for (const value of values) {
@@ -37,65 +44,65 @@ export function parsePrediction(feedbackId: string, values: unknown, text?: stri
   const normalized = { Negative: scores.get("Negative")!, Neutral: scores.get("Neutral")!, Positive: scores.get("Positive")! };
   if (Math.abs(normalized.Negative + normalized.Neutral + normalized.Positive - 1) > 0.001) return null;
   const modelLabel = labels.reduce((best, item) => normalized[item] > normalized[best] ? item : best);
-  const phrase = modelLabel === "Neutral" && text ? findProblemPhrase(text) : null;
-  const label = phrase ? "Negative" : modelLabel;
+  const reason = modelLabel === "Neutral" ? neutralReason(evidence) : undefined;
+  const label = reason ? "Negative" : modelLabel;
   return {
     feedbackId, label, confidence: normalized[label], scores: normalized, modelId: MODEL_ID, modelRevision: MODEL_REVISION,
-    ...(phrase ? { rule: { phrase, modelLabel } } : {}),
+    ...(reason ? { reason } : {}),
   };
 }
 
-// Rule-based check for phrases that describe a product problem.
-// The sentiment model reads many factual complaints ("charged my card twice") as Neutral,
-// because they contain no emotional words. When the model says Neutral and one of these
-// phrases appears, the review is labelled Negative and the matched phrase is kept as evidence.
-// Positive predictions are never changed, so mixed reviews that end well keep their label.
+// The sentiment model reads many factual complaints ("we were invoiced for 120 seats but have 85 users") as Neutral,
+// because they contain no emotional words. Two checks can turn a model Neutral into Negative. Positive and
+// Negative predictions are never changed.
+//
+// 1. Star rating. A rating is the customer's own verdict: 1 or 2 stars turn a model Neutral into Negative, and
+//    3 to 5 stars keep the model's label.
+// 2. Problem report, only for feedback without a rating (support tickets, tweets, survey answers). The review is
+//    compared with general sentences that describe something going wrong and with general sentences that do not
+//    (a question, a request, thanks, a problem that was fixed). If it is closer to a problem sentence by at least
+//    PROBLEM_MARGIN, it is labelled Negative.
+//
+// The sentences are deliberately generic and were frozen before evaluation. Do not add wording from a test set:
+// that is how the earlier phrase list overfit the demo. See README "Evaluation".
+export const LOW_RATING = 2;
+export const PROBLEM_MARGIN = 0.05;
+export const PROBLEM_SENTENCES = [
+  "Something is broken and does not work the way it should.",
+  "It keeps failing with an error and I cannot get it to work.",
+  "The result is wrong and it is causing problems for us.",
+  "It stopped working after the latest update.",
+  "We are still waiting and nobody has fixed the problem.",
+] as const;
+export const OTHER_SENTENCES = [
+  "I have a question about how this works.",
+  "Please add this feature, it would be a nice improvement.",
+  "Thank you, everything works as expected.",
+  "There was a problem, but it was fixed quickly and works fine now.",
+  "It is okay. Nothing special to report.",
+] as const;
 
-const patterns: RegExp[] = [
-  // Payments and refunds
-  /\bcharged\b[^.!?]{0,30}\b(twice|two times|double|again)\b/,
-  /\b(double|duplicate|two)\s+(card\s+)?(charges?|payments?)\b/,
-  /\bpayment\s+(error|failed|fails|failure|declined)\b/,
-  /\brefund\b[^.!?]{0,60}\b(hasn'?t|has not|never|not yet|still|stuck|missing)\b/,
-  /\b(money|refund|balance)\b[^.!?]{0,40}\b(hasn'?t|has not|never|didn'?t|did not)\s+(reached|arrived|come|appeared|shown?)\b/,
-  /\b(still|statement)\b[^.!?]{0,30}\b(doesn'?t|does not)\s+show\b/,
-  /\b(stayed|still|remains?)\s+empty\b/,
-  // Delivery
-  // "never received so many compliments" is praise, so a comparison right after "received" is skipped.
-  /\b(hasn'?t|has not|haven'?t|have not|never)\s+(arrived|shipped|been delivered|received)\b(?!\s+(so|as|such|this|that|more)\b)/,
-  /\b(overdue|delayed|late delivery|lost (my )?(parcel|package|order))\b/,
-  /\b(days?|weeks?)\s+(after|late|past)\b[^.!?]{0,30}\b(promised|expected|due|estimate)/,
-  /\bno\s+(delivery\s+)?updates?\b|\bhasn'?t been an? (delivery )?update\b|\bthere hasn'?t been\b/,
-  // Errors, crashes and broken flows
-  // Bare "freezing" is left out because it usually means cold weather ("my freezing office").
-  /\b(crash(es|ed|ing)?|freezes|froze|freezing up|keeps? (crashing|freezing|logging)|closes whenever)\b/,
-  /\b(error|timed out|time[sd]? out|blank (screen|page|checkout)|empty basket)\b/,
-  // "didn't work for me" or "doesn't work with my jeans" is a matter of taste or fit, not a fault.
-  /\b(doesn'?t|does not|won'?t|will not|didn'?t|did not|can'?t|cannot|couldn'?t)\s+(work|load|open|log ?in|sign ?in|accept(ed)?|connect|save)\b(?!\s+(for|on|with)\b)/,
-  /\b(none of them|not) (are |were )?accepted\b|\b(has |had )?expired\b/,
-  // "broken in" describes worn-in clothes or shoes.
-  /\b(broken(?!\s+in\b)|stopped working|not working|isn'?t working|failed|fails)\b/,
-  /\b(kept|keeps) spinning\b|\bstuck (on|at|in)\b/,
-  /\breset(s)? every time\b|\bevery time I\b[^.!?]{0,40}\b(reset|lose|lost|fail)/,
-  /\b(says|shows|marks?)\b[^.!?]{0,40}\b(unpaid|pending|not received)\b/,
-  // Slowness and waiting
-  /\b(takes|took)\s+(nearly|almost|over|more than)?\s*(a|an|\d+|one|two|three|four|five|ten)\s+(minutes?|hours?|days?|weeks?)\b/,
-  /\b(long delay|very slow|too slow|so slow|forever to)\b/,
-  /\bstill waiting\b|\bno (reply|response)\b/,
-  /\b(sent|asked)\b[^.!?]{0,30}\bagain\b/,
-  // Wrong results
-  /\b(wrong|incorrect|damaged|missing) (item|items|product|order|size|amount|charge)\b/,
-];
+const rated = (rating: number | null | undefined): rating is number => typeof rating === "number" && Number.isFinite(rating);
 
-// A review that says the problem was put right describes a good outcome, so the rule stays out.
-const resolved = /\b(fixed|resolved|sorted (it|out)|reversed|refunded (it )?(immediately|quickly|straight away|the same day))\b/;
+// The worker runs the problem-report check only for feedback without a rating.
+export function needsProblemCheck(rating: number | null | undefined) {
+  return !rated(rating);
+}
 
-export function findProblemPhrase(text: string): string | null {
-  const normalized = text.toLowerCase().replace(/[’‘]/g, "'");
-  if (resolved.test(normalized)) return null;
-  for (const pattern of patterns) {
-    const match = pattern.exec(normalized);
-    if (match) return match[0].trim();
+function neutralReason({ rating, problemMargin }: Evidence): Reason | undefined {
+  if (rated(rating)) return rating <= LOW_RATING ? { kind: "rating", rating, modelLabel: "Neutral" } : undefined;
+  if (typeof problemMargin === "number" && Number.isFinite(problemMargin) && problemMargin >= PROBLEM_MARGIN) {
+    return { kind: "problem-report", margin: problemMargin, modelLabel: "Neutral" };
   }
-  return null;
+  return undefined;
+}
+
+// Closest problem sentence minus closest other sentence, using unit-length MiniLM vectors.
+export function problemMargin(vector: ArrayLike<number>, problems: readonly ArrayLike<number>[], others: readonly ArrayLike<number>[]) {
+  const best = (set: readonly ArrayLike<number>[]) => set.reduce((top, prototype) => {
+    let dot = 0;
+    for (let i = 0; i < prototype.length; i++) dot += prototype[i] * vector[i];
+    return Math.max(top, dot);
+  }, -Infinity);
+  return best(problems) - best(others);
 }

@@ -1,12 +1,14 @@
-import { AutoModelForSequenceClassification, AutoTokenizer, env, softmax } from "@huggingface/transformers";
-import { MODEL_ID, MODEL_REVISION, type WorkerEvent, type WorkerRequest } from "./protocol";
+import { AutoModelForSequenceClassification, AutoTokenizer, env, pipeline, softmax } from "@huggingface/transformers";
+import { MODEL_ID as EMBEDDING_MODEL_ID, MODEL_REVISION as EMBEDDING_REVISION, validEmbedding } from "../issues/protocol";
+import { scoreProblemReport } from "./problem-check";
+import { MODEL_ID, MODEL_REVISION, needsProblemCheck, type WorkerEvent, type WorkerRequest } from "./protocol";
 
 // The checkpoint has 514 position embeddings and RoBERTa reserves two positions.
 const MAX_TOKENS = 512;
 
 env.allowLocalModels = false;
-// Keep the tokenizer's metadata preflight on the pinned revision too.
-env.remotePathTemplate = `{model}/resolve/${MODEL_REVISION}/`;
+// Keep the tokenizer's metadata preflight on the pinned revision too. Each load sets its own revision first.
+const pin = (revision: string) => { env.remotePathTemplate = `{model}/resolve/${revision}/`; };
 env.useBrowserCache = typeof caches !== "undefined";
 const wasm = env.backends.onnx.wasm;
 if (wasm) {
@@ -21,7 +23,27 @@ const worker = globalThis as unknown as {
 type Model = Awaited<ReturnType<typeof AutoModelForSequenceClassification.from_pretrained>>;
 type Tokenizer = Awaited<ReturnType<typeof AutoTokenizer.from_pretrained>>;
 let classifier: { model: Model; tokenizer: Tokenizer; names: Record<number, string> } | undefined;
+type Extractor = Awaited<ReturnType<typeof loadExtractor>>;
+let extractor: Promise<Extractor> | undefined;
 let running = false;
+
+function loadExtractor() {
+  pin(EMBEDDING_REVISION);
+  return pipeline("feature-extraction", EMBEDDING_MODEL_ID, { device: "wasm", dtype: "q8", revision: EMBEDDING_REVISION });
+}
+
+// Model-Neutral reviews are compared with general problem and non-problem sentences. A failure leaves the model label.
+async function checkProblem(text: string) {
+  try {
+    extractor ??= loadExtractor();
+    const output = await (await extractor)(text, { pooling: "mean", normalize: true });
+    const vector = new Float32Array(output.data as Float32Array);
+    return validEmbedding(vector) ? scoreProblemReport(vector) : undefined;
+  } catch {
+    extractor = undefined;
+    return undefined;
+  }
+}
 
 worker.onmessage = async ({ data: { run, records } }) => {
   if (running) return;
@@ -30,6 +52,7 @@ worker.onmessage = async ({ data: { run, records } }) => {
   try {
     if (!classifier) {
       send({ run, type: "download" });
+      pin(MODEL_REVISION);
       const tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, { revision: MODEL_REVISION });
       const model = await AutoModelForSequenceClassification.from_pretrained(MODEL_ID, {
         device: "wasm",
@@ -51,12 +74,14 @@ worker.onmessage = async ({ data: { run, records } }) => {
     }
     send({ run, type: "analyse" });
     const { model, tokenizer, names } = classifier;
-    for (const { id, text } of records) {
+    for (const { id, text, rating } of records) {
       try {
         const input = tokenizer(text, { truncation: true, max_length: MAX_TOKENS });
         const { logits } = await model(input);
         const scores = Array.from(softmax(logits.data as Float32Array), (score, index) => ({ label: names[index], score }));
-        send({ run, type: "result", id, scores });
+        const neutral = scores.every(({ score }) => score <= scores[1].score);
+        const problemMargin = neutral && needsProblemCheck(rating) ? await checkProblem(text) : undefined;
+        send({ run, type: "result", id, scores, ...(problemMargin === undefined ? {} : { problemMargin }) });
       } catch {
         send({ run, type: "row-error", id });
       }

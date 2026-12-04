@@ -13,7 +13,7 @@ import type { Prediction } from "../sentiment/protocol";
 import type { IssueGroup } from "./clustering";
 import { groupingDefaults } from "./use-issues";
 import { groupingName } from "../prioritization/priority-detail";
-import { LIMIT, MODEL_ID, MODEL_REVISION } from "./protocol";
+import { GROUPING_PRESETS, LIMIT, MODEL_ID, MODEL_REVISION } from "./protocol";
 
 const status = {
   idle: "Ready to discover groups", preparing: "Preparing model", download: "Downloading MiniLM",
@@ -112,6 +112,7 @@ function DiscoveryPanel() {
     (filter === "all" || filter === (potential ? "potential" : "themes")));
   const singletons = recordsFor(result?.ungrouped ?? []).filter(matching);
   const embedded = analysis.embeddings.length;
+  const preset = method === "average-link-v1" ? GROUPING_PRESETS.find((option) => option.threshold === threshold) : undefined;
 
   return (
     <div className="feedback-import">
@@ -150,20 +151,25 @@ function DiscoveryPanel() {
       {result && embedded > 0 && (
         <section className="panel import-panel" aria-labelledby="results-title">
           <h2 id="results-title">Feedback groups</h2>
-          <p className="import-note">{groupingName(method)} · Cutoff {threshold.toFixed(2)}</p>
+          <p className="import-note">{preset ? `${preset.label} grouping · ` : ""}{groupingName(method)} · Cutoff {threshold.toFixed(2)}</p>
           {method === "average-link-v1" && <p className="issue-caution">Average-link groups more paraphrases, but it can also merge different topics. Review the supporting evidence before treating a group as one problem.</p>}
           <dl className="quality-stats">
             {[["Recurring groups", groups.length], ["Grouped records", embedded - result.ungrouped.length], ["Unassigned records", result.ungrouped.length], ["Potential issues", groups.filter(({ potential }) => potential).length]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
+          <p className="import-note" role="status" aria-live="polite"><strong>{result.ungrouped.length} of {embedded} analysed reviews ({Math.round(result.ungrouped.length / embedded * 100)}%) are not in any group.</strong>{" "}
+            {result.ungrouped.length / embedded > 0.4 && preset?.key !== "broad" ? "Try Broad grouping to group more of them, or read them under Unassigned Feedback." : "They are listed under Unassigned Feedback."}</p>
           <p className="import-note">A recurring group needs at least two reviews. A group is marked as a potential issue when more than half of all members have negative sentiment predictions. Use the original reviews to judge whether the group describes a problem.</p>
+          {method === "average-link-v1" && <fieldset className="grouping-presets">
+            <legend>Grouping</legend>
+            {GROUPING_PRESETS.map((option) => <label key={option.key}>
+              <input type="radio" name="grouping-preset" value={option.key} checked={preset?.key === option.key} onChange={() => {
+                setThreshold(option.threshold);
+                setFilter("all");
+              }} />
+              <span><strong>{option.label}</strong> <span className="import-note">{option.hint}</span></span>
+            </label>)}
+          </fieldset>}
           <div className="preview-controls">
-            <label>Cosine similarity cutoff<select value={threshold} onChange={(event) => {
-              setThreshold(Number(event.target.value));
-              setFilter("all");
-            }}>
-              {(method === "complete-link-v1" ? [0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90] : [0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90]).map((value) =>
-                <option key={value} value={value}>{value.toFixed(2)}{value === groupingDefaults[method] ? " (default)" : ""}</option>)}
-            </select></label>
             <label>Group type<select value={filter} onChange={(event) => setFilter(event.target.value)}>
               <option value="all">All groups</option><option value="potential">Potential issues</option><option value="themes">Other recurring themes</option><option value="ungrouped">Unassigned Feedback</option>
             </select></label>
@@ -172,9 +178,6 @@ function DiscoveryPanel() {
             </select></label>
             <label>Search review text or label<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
           </div>
-          <p className="import-note">{method === "complete-link-v1"
-            ? "Complete-link requires every pair in a group to meet the cutoff."
-            : "Average-link uses the mean similarity between two groups to decide whether to merge them."} Higher cutoffs can leave more reviews unassigned. Cosine is a similarity score rather than a calibrated probability.</p>
           <details className="quality-details">
             <summary>Advanced grouping settings</summary>
             <div className="preview-controls">
@@ -185,8 +188,17 @@ function DiscoveryPanel() {
                 <option value="average-link-v1">Average-link (default)</option>
                 <option value="complete-link-v1">Complete-link (stricter)</option>
               </select></label>
+              <label>Cosine similarity cutoff<select value={threshold} onChange={(event) => {
+                setThreshold(Number(event.target.value));
+                setFilter("all");
+              }}>
+                {(method === "complete-link-v1" ? [0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90] : [0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90]).map((value) =>
+                  <option key={value} value={value}>{value.toFixed(2)}{value === groupingDefaults[method] ? " (default)" : ""}</option>)}
+              </select></label>
             </div>
-            <p className="import-note">Complete-link finds fewer groups and can find none on small samples.</p>
+            <p className="import-note">{method === "complete-link-v1"
+              ? "Complete-link requires every pair in a group to meet the cutoff. It finds fewer groups and can find none on small samples."
+              : "Average-link uses the mean similarity between two groups to decide whether to merge them. Broad is 0.30, Balanced 0.35 and Tight 0.45."} Higher cutoffs leave more reviews unassigned. Cosine is a similarity score rather than a calibrated probability.</p>
           </details>
           <p role="status">{shown.length} matching groups</p>
           {shown.map((item) => <GroupCard key={`${method}:${threshold}:${item.group.id}`} {...item} predictions={predictions} />)}

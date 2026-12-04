@@ -1,0 +1,46 @@
+id	priority	sentiment	topic	text
+TIX-01	High	Negative	sso-saml	Our Okta SAML login started returning 'invalid audience' for every user this morning.
+TIX-02	High	Negative	sso-saml	After rotating the IdP certificate nobody on the finance team can get into the workspace.
+TIX-03	Medium	Negative	sso-saml	SSO users get bounced to the password screen instead of Azure AD.
+TIX-04	High	Negative	sso-saml	New hires provisioned via SCIM land without any role and see an empty workspace.
+TIX-05	Medium	Neutral	sso-saml	Do you support SAML assertion encryption? Our security review is asking.
+TIX-06	High	Negative	export-csv	Scheduled CSV exports arrived with every row duplicated since Tuesday.
+TIX-07	Medium	Negative	export-csv	Exporting a dashboard with more than 50k rows produces a truncated file.
+TIX-08	Medium	Negative	export-csv	Currency columns come out as text in the Excel export, so pivots break.
+TIX-09	Medium	Negative	export-csv	The nightly export to S3 skipped Saturday and Sunday with no alert.
+TIX-10	Low	Neutral	export-csv	Can we choose semicolon as the delimiter for our German team's exports?
+TIX-11	High	Negative	dashboard-performance	Dashboards with the revenue widget take over 40 seconds to render.
+TIX-12	High	Negative	dashboard-performance	Filtering by region makes the whole page hang for ages.
+TIX-13	Medium	Negative	dashboard-performance	Since the redesign, switching between tabs is painfully sluggish on Chrome.
+TIX-14	Medium	Negative	dashboard-performance	Large tables lag so badly that typing in the search box is delayed by seconds.
+TIX-15	Medium	Negative	dashboard-performance	Our board meeting dashboard spins indefinitely when opened on the iPad.
+TIX-16	High	Negative	invoice-billing	We were invoiced for 120 seats but only have 85 active users.
+TIX-17	Medium	Negative	invoice-billing	The invoice shows VAT added twice for our Irish entity.
+TIX-18	Medium	Negative	invoice-billing	Downgraded to the Team plan in March, still being billed at Business rates.
+TIX-19	Low	Neutral	invoice-billing	Could invoices include our PO number? Procurement keeps rejecting them.
+TIX-20	Medium	Negative	invoice-billing	The card on file was updated but the renewal attempted the old expired card.
+TIX-21	High	Negative	api-rate-limit	The API returns 429 after 20 requests even though our plan allows 600 per minute.
+TIX-22	High	Negative	api-rate-limit	Our ETL job is throttled at night and misses the morning reporting window.
+TIX-23	Medium	Negative	api-rate-limit	Rate limit headers are missing, so we can't back off properly.
+TIX-24	Low	Neutral	api-rate-limit	What's the recommended pagination size to stay under the API quota?
+TIX-25	Medium	Negative	permissions	Viewers can see the salary dashboard they should not have access to.
+TIX-26	High	Negative	permissions	Removing someone from a group doesn't revoke their access to shared folders.
+TIX-27	Medium	Negative	permissions	Editors can delete dashboards owned by other teams.
+TIX-28	Low	Neutral	permissions	Is there a read-only role that can still leave comments?
+TIX-29	Medium	Negative	data-connector	The Snowflake connector shows yesterday's numbers even after a manual refresh.
+TIX-30	High	Negative	data-connector	Salesforce sync dropped all opportunities closed this quarter.
+TIX-31	Medium	Negative	data-connector	BigQuery connection test passes but no tables appear in the picker.
+TIX-32	Medium	Negative	data-connector	HubSpot deals are double counted after the connector reauthorised.
+TIX-33	Low	Positive	praise	Just wanted to say the new alerting feature saved us during quarter close. Great work.
+TIX-34	Low	Positive	praise	Your support engineer Priya walked us through the migration brilliantly.
+TIX-35	Low	Positive	praise	The onboarding checklist made rollout to 200 users painless.
+TIX-36	Low	Positive	praise	Really impressed by how fast the team shipped the Slack integration we asked for.
+TIX-37	Low	Neutral	feature-request	Please add a dark mode for the dashboard builder.
+TIX-38	Low	Neutral	feature-request	It would help to schedule reports for the last business day of the month.
+TIX-39	Low	Neutral	feature-request	Requesting a Teams integration similar to the Slack one.
+TIX-40	Low	Neutral	feature-request	Can annotations be added to time series charts?
+TIX-41	Medium	Negative	support-responsiveness	This is the third ticket about the same export bug and still no engineer has looked.
+TIX-42	High	Negative	support-responsiveness	Our P1 has been open for 4 days without an update. Escalating to our account manager.
+TIX-43	Medium	Negative	support-responsiveness	Every reply asks for the same HAR file we already attached twice.
+TIX-44	Medium	Positive	export-csv	The export duplication from last week is gone after your patch, thanks.
+TIX-45	Medium	Neutral	data-connector	We're moving warehouses from Redshift to Databricks next quarter, is that supported?

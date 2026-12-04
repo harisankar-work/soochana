@@ -81,7 +81,7 @@ Run the app and open **Feedback Analysis → Browse CSV**. Verify that Feedback 
 
 ## Milestone 3
 
-After confirming a dataset in **Feedback Analysis**, choose a scope and select **Analyse Sentiment**. The default is every accepted record (up to the 10,000-row import limit), in CSV order. A problem-phrase rule relabels Neutral complaints such as “charged my card twice” as Negative and shows the matched phrase ([Milestone 12](evaluation/reports/milestone-12-trust-fixes.md)). The panel shows progress, failures, unanalysed records, sentiment totals for the analysed subset, and searchable review-level predictions. The configurable confidence threshold flags results for manual inspection. Confidence is the model's assigned score. Empirical accuracy is measured separately.
+After confirming a dataset in **Feedback Analysis**, choose a scope and select **Analyse Sentiment**. The default is every accepted record (up to the 10,000-row import limit), in CSV order. When the model says Neutral, a 1–2★ rating, or for unrated feedback a general problem-report check, relabels the review Negative and shows why ([Milestone 14](#milestone-14-evaluation-before-and-after)). The panel shows progress, failures, unanalysed records, sentiment totals for the analysed subset, and searchable review-level predictions. The configurable confidence threshold flags results for manual inspection. Confidence is the model's assigned score. Empirical accuracy is measured separately.
 
 ### Model and browser privacy
 
@@ -105,7 +105,7 @@ To reproduce, build and start with `npm run build` and `npm start`. Run `SOOCHAN
 
 ## Milestone 4
 
-Import and confirm a CSV in **Feedback Analysis**, then open **Issue Explorer** and select **Discover Feedback Groups**. Discovery uses up to the first 5,000 accepted CSV records, with a smaller selectable scope. Samples above 250 records are compared and grouped in a background Web Worker, with progress shown, so the page stays responsive. Since [Milestone 12](evaluation/reports/milestone-12-trust-fixes.md) the demo and CSV imports share one default, average-link at 0.45. Click **View evidence** to inspect original review text, source, date, rating, CSV row, available sentiment prediction, and cosine similarity to the representative review. Search or filter groups and open **Ungrouped feedback** to inspect singletons.
+Import and confirm a CSV in **Feedback Analysis**, then open **Issue Explorer** and select **Discover Feedback Groups**. Discovery uses up to the first 5,000 accepted CSV records, with a smaller selectable scope. Samples above 250 records are compared and grouped in a background Web Worker, with progress shown, so the page stays responsive. The demo and CSV imports share one default: average-link at the **Balanced** cutoff (0.35). **Broad** (0.30) and **Tight** (0.45) are one click away, and the panel always says how many analysed reviews are not in any group ([Milestone 14](#milestone-14-evaluation-before-and-after)). Click **View evidence** to inspect original review text, source, date, rating, CSV row, available sentiment prediction, and cosine similarity to the representative review. Search or filter groups and open **Ungrouped feedback** to inspect singletons.
 
 ### Model and privacy
 
@@ -259,6 +259,44 @@ Each ticket includes the review count, its share of the imported feedback, the a
 The home page now offers one upload button and one finished example, with a note on the CSV format. Imports also accept ISO timestamps and more common column names.
 
 The [unseen-data report](evaluation/reports/milestone-13-unseen-data.md) reruns the grouping defaults on Banking77 and the problem-phrase rule on 22,641 clothing reviews. Grouping is partly fitted to the demo: product-area precision is 0.73 on unseen data against 0.90 on the demo, with F1 0.45, in line with the holdout. Five clothing idioms that the phrase rule misread are now skipped.
+
+## Milestone 14 evaluation before and after
+
+This milestone replaced the two pieces the [overfitting check](https://claude.ai/artifact/8snN8jXT7E866GEMrrhs2u) found were fitted to the demo:
+
+- **Grouping** now offers **Broad / Balanced / Tight** (average-link 0.30 / 0.35 / 0.45) instead of a raw cutoff, defaults to Balanced, and always shows "N of M analysed reviews are not in any group".
+- **Sentiment** keeps the model's label unless it says Neutral. Then a 1–2★ rating makes the review Negative (3–5★ keep Neutral), and unrated feedback is compared with five general "something is wrong" sentences and five general non-problem sentences. The demo-tuned phrase list is gone. Each relabelled review shows its reason and the model's own label.
+
+The check sentences and margin were committed before any scoring. Numbers marked **unseen** come from fresh public samples that no part of Soochana was tuned on. The full tables, sample selection and caveats are in the [Milestone 14 report](evaluation/reports/milestone-14-generalisation.md).
+
+**Sentiment accuracy** (before = model plus phrase rule, as on main):
+
+| Set | Rows | Before | After |
+| --- | ---: | ---: | ---: |
+| Marketplace demo (in-sample) | 100 | 0.87 | 0.89 |
+| Benchmark-100 (authored, seen by the phrase rule) | 100 | 0.63 | 0.57 |
+| App reviews with ratings (synthetic) | 48 | 0.81 | 1.00 |
+| SaaS support tickets (synthetic) | 45 | 0.53 | 0.60 |
+| Mixed-language reviews (synthetic) | 40 | 0.23 | 0.38 |
+| Airline tweets, fresh sample (**unseen**) | 120 | 0.86 | 0.85 |
+| Clothing reviews, fresh sample, rating hidden (**unseen**) | 120 | 0.81 | 0.81 |
+
+**Grouping F1 and share left ungrouped:**
+
+| Set | Broad 0.30 | Balanced 0.35 | Tight 0.45 |
+| --- | ---: | ---: | ---: |
+| Marketplace demo (in-sample) | 0.60 · 5% | 0.78 · 9% | 0.79 · 21% |
+| Frozen holdout (0.45 was chosen on it) | 0.37 · 4% | 0.34 · 4% | 0.44 · 22% |
+| SaaS support tickets (presets chosen on it) | 0.37 · 22% | 0.34 · 31% | 0.11 · 71% |
+| BANKING77, 10 fresh intents (**unseen**) | 0.58 · 0% | 0.71 · 0% | 0.77 · 1% |
+| Airline complaints, fresh sample (**unseen**) | 0.29 · 12% | 0.23 · 21% | 0.12 · 50% |
+
+What to take from it:
+
+- **Ratings are the reliable win.** Where reviews have stars, Neutral complaints are caught without any vocabulary list.
+- **The problem-report check is a small, honest gain at best.** It helps support tickets and non-English complaints a little, does nothing on tweets and long reviews, and wrongly flags short factual statements ("I'm using version 4.2.1 on Android 15"), which is why the benchmark drops. Across the six unrated sets it ties the old phrase rule (402 against 401 of 545 rows). The overfitting check's 0.51 → 0.84 ticket result came from sentences written while looking at tickets and did not reproduce with generic ones.
+- **No grouping cutoff fits every dataset.** Short bank queries want Tight; real complaints want Broad. Balanced is a compromise, so the control and the ungrouped count matter more than the default.
+- **Limits.** Both models are English-only: non-English and code-mixed reviews are mostly called Neutral and grouped by language. Most sets are small (40 to 120 rows), several are assistant-written, and none is a real company's export, so differences under about 5 points are noise. The new in-browser sentiment path was unit-tested and built but not run end to end with live model downloads.
 
 ## Local setup
 

@@ -1,14 +1,15 @@
 import { readCsv, type ParsedCsv } from "../feedback/csv";
 import { suggestMapping, validateRows, type FeedbackRecord } from "../feedback/validation";
-import { DIMENSIONS, MODEL_REVISION as embeddingRevision, validEmbedding, type Embedding } from "../issues/protocol";
-import { MODEL_REVISION as sentimentRevision, parsePrediction } from "../sentiment/protocol";
+import { DEFAULT_THRESHOLD, DIMENSIONS, MODEL_REVISION as embeddingRevision, validEmbedding, type Embedding } from "../issues/protocol";
+import { MODEL_REVISION as sentimentRevision, needsProblemCheck, parsePrediction } from "../sentiment/protocol";
+import { scoreProblemReport } from "../sentiment/problem-check";
 import { isAssessment, type Candidate } from "../prioritization/candidates";
 import examples from "./assumptions.json";
 
 export const marketplaceSize = 100;
 export const marketplaceFilename = "soochana-demo.csv";
 export const marketplaceMethod = "average-link-v1" as const;
-export const marketplaceCutoff = 0.45;
+export const marketplaceCutoff = DEFAULT_THRESHOLD;
 
 export async function fetchMarketplaceFile() {
   const response = await fetch(`/demo/${marketplaceFilename}`);
@@ -44,15 +45,17 @@ export async function readPreparedMarketplace() {
   const bytes = Uint8Array.from(atob(asset.embeddings), (character) => character.charCodeAt(0));
   const view = new DataView(bytes.buffer);
   if (bytes.length !== records.length * DIMENSIONS * 4) throw new Error("Prepared embeddings are incomplete.");
-  const predictions = records.map(({ id, text }, index) => {
-    const prediction = parsePrediction(id, asset.predictions[index], text);
-    if (!prediction) throw new Error("Prepared sentiment is incomplete.");
-    return prediction;
-  });
   const embeddings = records.map(({ id }, index): Embedding => {
     const vector = Float32Array.from({ length: DIMENSIONS }, (_, dimension) => view.getFloat32((index * DIMENSIONS + dimension) * 4, true));
     if (!validEmbedding(vector)) throw new Error("A prepared embedding is invalid.");
     return { id, vector };
+  });
+  // The prepared grouping vectors come from the same model the live problem-report check uses.
+  const predictions = records.map(({ id, rating }, index) => {
+    const problemMargin = needsProblemCheck(rating) ? scoreProblemReport(embeddings[index].vector) : null;
+    const prediction = parsePrediction(id, asset.predictions[index], { rating, problemMargin });
+    if (!prediction) throw new Error("Prepared sentiment is incomplete.");
+    return prediction;
   });
   return { dataset: { name: file.name, size: file.size, records: withMarketplaceMetadata(csv, records), marketplace: true as const }, predictions, embeddings };
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CellText, Pagination } from "../feedback/preview";
 import { useFeedbackSession } from "../feedback/session";
-import { labels, MAX_ANALYSIS_COUNT, MODEL_ID, type Label, type Prediction } from "./protocol";
+import { labels, MAX_ANALYSIS_COUNT, MODEL_ID, type Label, type Prediction, type Reason } from "./protocol";
 import type { FeedbackRecord } from "../feedback/validation";
 
 const statusText = {
@@ -18,6 +18,10 @@ const statusText = {
 };
 
 const PAGE_SIZE = 10;
+
+export const reasonText = (reason: Reason) => reason.kind === "rating"
+  ? `From ${reason.rating}★ rating · model said ${reason.modelLabel}`
+  : `Reads as a problem report · model said ${reason.modelLabel}`;
 
 function SentimentResults({ predictions, records }: { predictions: Prediction[]; records: FeedbackRecord[] }) {
   const [query, setQuery] = useState("");
@@ -67,7 +71,7 @@ function SentimentResults({ predictions, records }: { predictions: Prediction[];
             <tbody>{results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ prediction, record }) => (
               <tr key={record.id}>
                 <td><CellText text={record.text} originalText={record.originalText} /></td>
-                <td><span className="font-bold">{prediction.label}</span>{prediction.rule && <div className="import-note">Problem phrase “{prediction.rule.phrase}” · model said {prediction.rule.modelLabel}</div>}</td>
+                <td><span className="font-bold">{prediction.label}</span>{prediction.reason && <div className="import-note">{reasonText(prediction.reason)}</div>}</td>
                 <td>{(prediction.confidence * 100).toFixed(1)}%{prediction.confidence < threshold / 100 && <div className="import-note">Review</div>}</td>
                 <td>{record.source ?? "—"}</td><td>{record.rating ?? "—"}</td><td>{record.originalRow}</td>
               </tr>
@@ -132,8 +136,8 @@ export function SentimentPanel() {
           )}
         </>
       )}
-      <p className="import-note">When the model says Neutral but the review contains a problem phrase, such as “charged my card twice” or “hasn’t arrived”, the review is labelled Negative and the phrase is shown. Reviews that say the problem was fixed are left as the model labelled them.</p>
-      <p className="import-note">The model was trained on English tweets. Product feedback, sarcasm, negation, mixed or very short reviews, and other languages can produce misleading results. Long text may be truncated for inference. The original review remains available.</p>
+      <p className="import-note">The model often calls factual complaints Neutral. When it does, a 1–2★ rating marks the review Negative, and 3–5★ keep the model’s label. Feedback without a rating, such as support tickets, is compared with general descriptions of something going wrong, using the grouping model (about 22 MiB more, downloaded only if needed), and marked Negative if it reads as a problem report. This check is rough: it also flags some plain factual statements. The reason and the model’s own label are shown.</p>
+      <p className="import-note">The models are English-only: non-English and code-mixed reviews (such as Hinglish) are usually called Neutral. The model was trained on English tweets. Product feedback, sarcasm, negation, mixed or very short reviews, and other languages can produce misleading results. Long text may be truncated for inference. The original review remains available.</p>
     </section>
   );
 }

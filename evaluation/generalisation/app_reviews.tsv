@@ -1,0 +1,49 @@
+id	rating	sentiment	topic	text
+APP-01	1	Negative	wearable-sync	My watch workouts haven't shown up in the app since the last update.
+APP-02	2	Negative	wearable-sync	Garmin sessions sync about one time in five. The rest just vanish.
+APP-03	2	Negative	wearable-sync	Heart rate data from my Fitbit is missing for the whole week.
+APP-04	1	Negative	wearable-sync	Apple Watch rings close but the app still says zero minutes today.
+APP-05	2	Negative	wearable-sync	Pairing with my band drops every night, so my sleep stats are blank.
+APP-06	3	Neutral	wearable-sync	Is there a way to import older runs from Strava? Only new ones come across.
+APP-07	1	Negative	trial-billing	Cancelled the free trial two days early and got billed for a full year anyway.
+APP-08	1	Negative	trial-billing	They took £59.99 the morning my trial ended even though I'd unsubscribed.
+APP-09	1	Negative	trial-billing	No warning email before the trial converted. Feels like a trap.
+APP-10	2	Negative	trial-billing	Got charged after cancelling, and the in-app refund button just loops back to settings.
+APP-11	1	Negative	trial-billing	Subscription renewed itself at a higher price than what I signed up for.
+APP-12	1	Negative	audio-cutout	Guided sessions stop playing as soon as I lock the screen.
+APP-13	2	Negative	audio-cutout	The voice track cuts out halfway through the body scan, every single time.
+APP-14	2	Negative	audio-cutout	Audio skips with bluetooth headphones on, which ruins the sleep stories.
+APP-15	1	Negative	audio-cutout	Sound goes silent after about ten minutes in the background on Android 15.
+APP-16	2	Negative	audio-cutout	Playback pauses randomly during the evening meditation. Very jarring.
+APP-17	2	Negative	offline-downloads	Downloaded sessions disappear when I'm on a flight with no signal.
+APP-18	2	Negative	offline-downloads	Offline mode asks me to sign in again, so the downloads are useless on the train.
+APP-19	3	Neutral	offline-downloads	Downloads take up 3 GB. A way to pick audio quality would help.
+APP-20	1	Negative	offline-downloads	Every update wipes my saved downloads and I have to fetch them all again.
+APP-21	2	Negative	notifications	Five reminder pings a day even after I turned reminders off.
+APP-22	1	Negative	notifications	Push notifications at 6am on a Sunday asking me to breathe. Uninstalling.
+APP-23	2	Negative	notifications	The streak alerts are guilt-trippy and there's no way to mute only those.
+APP-24	3	Neutral	notifications	Can reminders follow my calendar instead of a fixed time?
+APP-25	1	Negative	login	Sign in with Google takes me to a white page and nothing happens.
+APP-26	1	Negative	login	Lost all my progress after switching phones because the account didn't carry over.
+APP-27	2	Negative	login	The magic link email lands 20 minutes late, by which point it's no longer valid.
+APP-28	1	Negative	login	Logged out every few days and my password is never accepted the first time.
+APP-29	5	Positive	content-praise	The sleep stories are genuinely the only thing that gets me to sleep.
+APP-30	5	Positive	content-praise	Love the variety of teachers. The 5 minute resets are perfect between meetings.
+APP-31	4	Positive	content-praise	Great breathing exercises, my anxiety has been noticeably lower this month.
+APP-32	5	Positive	content-praise	Beautiful soundscapes and the new yoga flows are excellent.
+APP-33	4	Positive	content-praise	Best meditation library I've tried, worth the subscription.
+APP-34	5	Positive	content-praise	The beginner course was so gentle and well paced. Thank you!
+APP-35	4	Positive	ui-praise	Clean design, easy to find what I need, no clutter.
+APP-36	5	Positive	ui-praise	The new home screen is gorgeous and much faster to navigate.
+APP-37	4	Positive	ui-praise	Dark theme looks lovely at night. Simple and calm interface.
+APP-38	3	Neutral	feature-request	Would be nice to have a widget that shows today's session.
+APP-39	3	Neutral	feature-request	Please add Spanish voice guidance for my mum.
+APP-40	3	Neutral	feature-request	Any plans for a family plan? We'd share with two kids.
+APP-41	3	Neutral	feature-request	A timer-only mode with just a bell would be handy.
+APP-42	4	Positive	content-praise	Content is wonderful, though the price went up a lot this year.
+APP-43	2	Negative	audio-cutout	Love the teachers, but the audio dropping out constantly makes it unusable.
+APP-44	4	Positive	wearable-sync	Watch sync was flaky last month but it's been solid since the update.
+APP-45	1	Negative	support	Emailed support three times about a refund. Silence.
+APP-46	2	Negative	support	Support replied with a canned FAQ link that didn't address my question at all.
+APP-47	1	Negative	support	The chat bot keeps answering a different question and there's no human option.
+APP-48	3	Neutral	support	Took a week but support did eventually sort out my account.
