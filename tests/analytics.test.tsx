@@ -113,7 +113,7 @@ it("renders analytics, opens keyboard-accessible evidence, resets filters, and c
   click(/1 to <2 1/);
   expect(evidence.getByText("1 supporting review")).toBeVisible();
   click("Replace sample");
-  expect(screen.getByText(/1 of 1 reviews in this view/)).toBeVisible();
+  expect(screen.getByText(/1 of 1 review in this view/)).toBeVisible();
   expect(screen.queryByText("Checkout failure")).not.toBeInTheDocument();
   click("Remove sample");
   expect(screen.getByRole("link", { name: "Upload Feedback" })).toBeVisible();

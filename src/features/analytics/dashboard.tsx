@@ -8,6 +8,7 @@ import { labels } from "../sentiment/protocol";
 import { groupingName } from "../prioritization/priority-detail";
 import { BarChart, percent, ReviewTable, TrendChart } from "./charts";
 import { defaultFilters, filterRows, groupSources, makeRows, sourceKey, summarize, summarizeGroups, volumeTrend, type Bucket, type Filters } from "./calculations";
+import { plural } from "@/lib/plural";
 
 type Chart = "volume" | "sentiment" | "source" | "rating" | "group";
 type Selection = { chart: Chart; key: string };
@@ -74,8 +75,8 @@ function Analytics({ dataset, sentiment, issues }: { dataset: NonNullable<Sessio
 
   return <div className="feedback-import analytics-dashboard">
     <Section id="dataset-overview" title="Dataset overview">
-      <p className="file-info"><strong>{dataset.name}</strong> · {all.length} imported reviews</p>
-      <p role="status">{matched.length} of {all.length} reviews in this view · {active ? "Filters active" : "All feedback"}</p>
+      <p className="file-info"><strong>{dataset.name}</strong> · {plural(all.length, "imported review")}</p>
+      <p role="status">{matched.length} of {plural(all.length, "review")} in this view · {active ? "Filters active" : "All feedback"}</p>
       <fieldset className="analytics-filters">
         <legend>Filter feedback</legend>
         <label>From date<input type="date" value={filters.from} onChange={(event) => change("from", event.target.value)} /></label>
@@ -96,19 +97,19 @@ function Analytics({ dataset, sentiment, issues }: { dataset: NonNullable<Sessio
       </fieldset>
       <div className="import-actions"><button className="import-button" disabled={!active} onClick={() => { setFilters(defaultFilters); setSelection(null); setPage(1); }}>Reset Filters</button></div>
       {filters.from && filters.to && filters.from > filters.to && <p className="import-error" role="alert">Choose an end date on or after the start date.</p>}
-      {filters.sentiment && <p className="import-note">{excludedUnanalysed} unanalysed reviews excluded by the sentiment filter after other filters.</p>}
+      {filters.sentiment && <p className="import-note">{plural(excludedUnanalysed, "unanalysed review")} excluded by the sentiment filter after other filters.</p>}
       {!matched.length && <p>No reviews match these filters.</p>}
       <dl className="analytics-metrics">
         <div><dt>Total feedback in view</dt><dd><strong>{matched.length}</strong><span>Of {all.length} imported</span></dd></div>
         <div><dt>Sentiment analysed</dt><dd><strong>{summary.analysed} / {matched.length}</strong><span>{classifiedTotal} of {all.length} imported</span></dd></div>
         <div><dt>Negative sentiment share</dt><dd><strong>{summary.negativeShare === null ? "Not analysed" : percent(summary.sentiments[0].rows.length, summary.analysed)}</strong><span>{summary.sentiments[0].rows.length} of {summary.analysed} classified in view</span></dd></div>
-        <div><dt>Average rating</dt><dd><strong>{summary.average === null ? "Unavailable" : `${summary.average.toFixed(2)} / 5`}</strong><span>{summary.rated} rated reviews</span></dd></div>
+        <div><dt>Average rating</dt><dd><strong>{summary.average === null ? "Unavailable" : `${summary.average.toFixed(2)} / 5`}</strong><span>{plural(summary.rated, "rated review")}</span></dd></div>
         <div><dt>Recurring groups in view</dt><dd><strong>{issues.result ? grouping.visibleGroups.length : "Unavailable"}</strong><span>{grouping.embeddedCount} embedded in view</span></dd></div>
       </dl>
     </Section>
 
     <Section id="volume-chart" title="Feedback volume over time">
-      <p className="import-note">{trend.unit} volume{trend.unit === "Weekly" ? " by week starting Monday" : ""} · {matched.length - summary.dated} undated reviews excluded. Periods with no dated feedback are omitted.</p>
+      <p className="import-note">{trend.unit} volume{trend.unit === "Weekly" ? " by week starting Monday" : ""} · {plural(matched.length - summary.dated, "undated review")} excluded. Periods with no dated feedback are omitted.</p>
       {trend.periods.length ? <TrendChart title="Feedback volume periods" {...chart("volume")} /> : <p>No valid dates in this view.</p>}
     </Section>
 
@@ -119,7 +120,7 @@ function Analytics({ dataset, sentiment, issues }: { dataset: NonNullable<Sessio
           : <p>No sentiment predictions in this view. <Link href="/feedback" className="underline">Analyse Sentiment in Feedback Analysis</Link>.</p>}
       </Section>
       <Section id="source-chart" title="Feedback by source">
-        <p className="import-note">{summary.unsourced} reviews without a source.{summary.namedSources > 8 && " Top eight recorded sources shown separately."}</p>
+        <p className="import-note">{plural(summary.unsourced, "review")} without a source.{summary.namedSources > 8 && " Top eight recorded sources shown separately."}</p>
         {summary.namedSources === 0 && <p>No recorded sources in this view.</p>}
         {summary.sources.length > 0 && <BarChart title="Source counts" {...chart("source")} />}
       </Section>
@@ -135,8 +136,8 @@ function Analytics({ dataset, sentiment, issues }: { dataset: NonNullable<Sessio
               <caption className="sr-only">Sentiment by source in this filtered view</caption>
               <thead><tr>{["Source", "Coverage", ...labels].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
               <tbody>{summary.sourceSentiment.map(({ key, label, rows, counts, analysed }) => <tr key={key}>
-                <th scope="row">{label}</th><td>{analysed} / {rows.length}{analysed > 0 && analysed < 10 && <small> · Small sample</small>}</td>
-                {labels.map((label) => <td key={label}>{counts[label]} · {percent(counts[label], analysed)}</td>)}
+                <th scope="row">{label}</th><td>{analysed} / {rows.length}{analysed > 0 && analysed < 10 && <span>Small sample</span>}</td>
+                {labels.map((label) => <td key={label}>{counts[label]}<span>{percent(counts[label], analysed)}</span></td>)}
               </tr>)}</tbody>
             </table>
           </div>

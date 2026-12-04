@@ -48,6 +48,7 @@
   --glass-lift: 0 12px 32px -10px rgb(20 28 33 / .16), 0 1px 2px rgb(20 28 33 / .06);
   --glow-a: rgb(4 111 135 / .09);
   --glow-b: rgb(79 154 124 / .06);
+  --track: var(--tint);
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --display: system-ui, -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, sans-serif;
 }
@@ -88,13 +89,6 @@
     --caution-bg: #2e2510; --caution-ink: #f0d08a;
     --rising-bg: #3a1d1e; --rising-ink: #f1aaa9;
     --falling-bg: #15302a; --falling-ink: #9ed8bf;
-  --glass: rgb(30 39 44 / .58);
-  --glass-lens: rgb(255 255 255 / .1);
-  --glass-sheen: rgb(255 255 255 / .07);
-  --glass-rim: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 0 0 1px rgb(255 255 255 / .07);
-  --glass-lift: 0 14px 36px -10px rgb(0 0 0 / .65), 0 1px 2px rgb(0 0 0 / .4);
-  --glow-a: rgb(79 179 204 / .11);
-  --glow-b: rgb(95 179 145 / .05);
     --glass: rgb(30 39 44 / .58);
     --glass-lens: rgb(255 255 255 / .1);
     --glass-sheen: rgb(255 255 255 / .07);
@@ -102,6 +96,7 @@
     --glass-lift: 0 14px 36px -10px rgb(0 0 0 / .65), 0 1px 2px rgb(0 0 0 / .4);
     --glow-a: rgb(79 179 204 / .11);
     --glow-b: rgb(95 179 145 / .05);
+    --track: #2a3439;
   }
 }
 :root[data-theme="dark"] {
@@ -133,6 +128,14 @@
   --caution-bg: #2e2510; --caution-ink: #f0d08a;
   --rising-bg: #3a1d1e; --rising-ink: #f1aaa9;
   --falling-bg: #15302a; --falling-ink: #9ed8bf;
+  --glass: rgb(30 39 44 / .58);
+  --glass-lens: rgb(255 255 255 / .1);
+  --glass-sheen: rgb(255 255 255 / .07);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 0 0 1px rgb(255 255 255 / .07);
+  --glass-lift: 0 14px 36px -10px rgb(0 0 0 / .65), 0 1px 2px rgb(0 0 0 / .4);
+  --glow-a: rgb(79 179 204 / .11);
+  --glow-b: rgb(95 179 145 / .05);
+  --track: #2a3439;
 }
 
 body {
@@ -319,6 +322,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 
 .mapping-fields, .preview-controls { @apply grid min-w-0 gap-3 sm:grid-cols-2; }
 .mapping-fields label, .preview-controls label { @apply block min-w-0 text-sm font-bold; }
+.preview-controls .preview-check { @apply flex min-h-11 items-center gap-2 self-end; }
 .import-panel select, .import-panel input[type="search"] { @apply mt-1 block min-h-11 w-full min-w-0 rounded-lg border px-3 py-2 font-medium; background: var(--surface); border-color: var(--field); }
 .import-panel select { text-overflow: ellipsis; }
 
@@ -346,6 +350,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .feedback-table th:first-child { width: 38%; }
 .cell-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cell-text > div { @apply mt-2; }
+.review-flag { @apply mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-semibold; background: var(--caution-bg); color: var(--caution-ink); }
 .details-label { color: var(--accent); font-weight: 700; }
 
 .import-panel .sentiment-count { @apply mt-1 block min-h-11 w-full rounded-lg border px-3 py-2 font-medium; border-color: var(--field); }
@@ -362,7 +367,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .analytics-filters legend { @apply mb-2 font-bold; }
 .analytics-filters label { @apply grid min-w-0 gap-1 text-sm font-bold; }
 .analytics-filters input[type="date"] { @apply block min-h-11 w-full min-w-0 rounded-lg border px-2 py-2; border-color: var(--field); }
-.analytics-filters .analytics-check { @apply flex items-center; }
+.analytics-filters .analytics-check { @apply flex items-center gap-2; }
 .analytics-metrics > div { @apply min-w-0 rounded-lg border p-3; background: var(--canvas); border-color: var(--border); }
 .analytics-metrics dt { @apply text-sm font-semibold; }
 .analytics-metrics dd { @apply my-1 text-xl font-bold tabular-nums; }
@@ -371,7 +376,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .analytics-bars { @apply grid gap-1; }
 .analytics-bar-button { @apply grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg px-2 py-1.5 text-left text-sm; overflow-wrap: anywhere; }
 .analytics-bar-button strong { @apply tabular-nums; }
-.analytics-bar-track { @apply col-span-2 block h-2 overflow-hidden rounded-full; background: var(--tint); }
+.analytics-bar-track { @apply col-span-2 block h-2 overflow-hidden rounded-full; background: var(--track); }
 .analytics-bar-track span { @apply block h-full rounded-full; background: var(--accent); }
 .analytics-trend-scroll { @apply relative min-w-0 overflow-x-auto rounded-lg border p-2; border-color: var(--border); }
 .analytics-trend { @apply flex w-max min-w-full gap-1; }
@@ -380,7 +385,9 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .analytics-trend-plot { @apply flex h-24 w-full items-end justify-center pt-5; }
 .analytics-trend-count { @apply absolute bottom-full left-1/2 -translate-x-1/2 tabular-nums; }
 .analytics-trend-bar { @apply relative block w-5 rounded-t; background: var(--accent); }
-.analytics-source-table { min-width: 29rem; }
+.analytics-source-table { min-width: 0; }
+.analytics-source-table th, .analytics-source-table td { @apply px-2; }
+.analytics-source-table td span { @apply block text-xs; color: var(--muted); }
 .trend-badge { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold; background: var(--tint); }
 .trend-rising { background: var(--rising-bg); color: var(--rising-ink); }
 .trend-falling { background: var(--falling-bg); color: var(--falling-ink); }
@@ -392,7 +399,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 
 .priority-workspace h3, .priority-fields legend { @apply font-bold; }
 .priority-fields label, label.priority-fields { @apply block min-w-0 text-sm font-bold; }
-.priority-fields input[type="text"], .priority-fields input[type="number"], .priority-fields textarea {
+.priority-fields input[type="text"], .priority-fields input:not([type]), .priority-fields input[type="number"], .priority-fields textarea {
   @apply mt-1 block min-h-11 w-full min-w-0 rounded-lg border px-3 py-2 font-medium; border-color: var(--field);
 }
 .priority-fields textarea { resize: vertical; }
@@ -408,6 +415,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .priority-queue th:nth-child(2), .priority-comparison th:first-child { width: 23%; }
 .priority-comparison { min-width: 48rem; }
 .priority-breakdown { min-width: 28rem; }
+.priority-formula { @apply flex flex-wrap gap-x-4 gap-y-1 rounded-lg px-3 py-2 text-sm; background: var(--canvas); color: var(--ink-soft); font-family: ui-monospace, monospace; font-size: .8125rem; }
 .priority-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Sentiment carries its own colour wherever counts are drawn */
@@ -417,7 +425,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .analytics-bars [data-tone] .analytics-bar-track span { background: var(--tone); }
 .quality-stats [data-tone] { border-left: 4px solid var(--tone); }
 .quality-stats [data-tone] meter { @apply mt-2 block h-2 w-full; accent-color: var(--tone); }
-.quality-stats [data-tone] meter::-webkit-meter-bar { background: var(--tint); border: 0; border-radius: 99px; height: .5rem; }
+.quality-stats [data-tone] meter::-webkit-meter-bar { background: var(--track); border: 0; border-radius: 99px; height: .5rem; }
 .quality-stats [data-tone] meter::-webkit-meter-optimum-value { background: var(--tone); border-radius: 99px; }
 .quality-stats [data-tone] meter::-moz-meter-bar { background: var(--tone); }
 .priority-queue tbody th, .priority-queue th:nth-child(2) { min-width: 15rem; }

@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { marketplaceMethod, readPreparedMarketplace } from "../demo/marketplace";
-import { usePrioritization } from "../prioritization/use-prioritization";
+import { defaultWeightInputs, usePrioritization } from "../prioritization/use-prioritization";
 import { LIMIT } from "../issues/protocol";
 import { useIssues } from "../issues/use-issues";
 import { useSentiment } from "../sentiment/use-sentiment";
@@ -27,6 +27,17 @@ export function FeedbackSession({ children }: { children: ReactNode }) {
     populationIds: issues.analysis.embeddings.map(({ id }) => id),
   } : null, [issues.result, issues.analysis.embeddings]);
   const prioritization = usePrioritization(dataset?.records ?? noRecords, grouping, dataset?.marketplace === true);
+  // Everything lives in this tab's memory. Ask before a refresh or close throws away an import or a PM's edits;
+  // the untouched finished demo reloads in one click, so it doesn't ask.
+  const unsaved = Boolean(dataset && !dataset.marketplace) || prioritization.canUndo || Boolean(prioritization.draft) ||
+    Object.entries(prioritization.weightInputs).some(([factor, value]) => value !== defaultWeightInputs[factor as keyof typeof defaultWeightInputs]);
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
+
   function startMarketplace(records: FeedbackRecord[]) {
     setDemoMode("live");
     sentiment.reset();

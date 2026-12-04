@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFeedbackSession } from "../feedback/session";
 import type { FeedbackRecord } from "../feedback/validation";
 import { newCandidate, type Candidate } from "../prioritization/candidates";
 import { CellText, Pagination } from "../feedback/preview";
+import { plural } from "@/lib/plural";
 
 const noRecords: FeedbackRecord[] = [];
 const pageSize = 10;
@@ -26,6 +27,15 @@ export function IssueManagement() {
   const [confirmation, setConfirmation] = useState<"delete" | "reset" | null>(null);
   const [assignmentRequested, setAssignmentRequested] = useState(false);
   const [issueDraft, setIssueDraft] = useState<Candidate | null>(null);
+  const draftTitle = useRef<HTMLInputElement>(null);
+  const draftId = issueDraft?.id;
+  // The form opens below the issue list, often off-screen, so bring it into view and put the cursor in the title.
+  useEffect(() => {
+    if (!draftId || !draftTitle.current) return;
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    draftTitle.current.scrollIntoView?.({ behavior: smooth ? "smooth" : "auto", block: "center" });
+    draftTitle.current.focus({ preventScroll: true });
+  }, [draftId]);
   const current = queue.candidates.find(({ id }) => id === issueId);
   const validSelection = selected.filter((id) => records.some((record) => record.id === id));
   const analysed = useMemo(() => new Set(issues.analysis.analysedIds), [issues.analysis.analysedIds]);
@@ -98,7 +108,7 @@ export function IssueManagement() {
         {queue.candidates.map((candidate) => <li key={candidate.id}>
           <input type="checkbox" aria-label={`Select issue ${candidate.title}`} checked={selectedIssues.includes(candidate.id)} onChange={() => toggle(selectedIssues, candidate.id, setSelectedIssues)} />
           <div><button className="priority-title-button" onClick={() => choose(candidate.id)}>{candidate.title}</button>
-            <p>{candidate.origin ? "AI origin" : "Manual origin"} · {candidate.review ?? "Needs review"} · {candidate.evidenceIds.length} supporting reviews</p>
+            <p>{candidate.origin ? "AI origin" : "Manual origin"} · {candidate.review ?? "Needs review"} · {plural(candidate.evidenceIds.length, "supporting review")}</p>
           </div>
         </li>)}
       </ul>
@@ -106,7 +116,7 @@ export function IssueManagement() {
         event.preventDefault();
         if (queue.edit({ type: "merge", ids: selectedIssues, target: selectedIssues[0], title: mergeTitle })) { choose(selectedIssues[0]); setSelectedIssues([]); setMergeTitle(""); }
       }}>
-        <label>Merged issue title<input required maxLength={100} value={mergeTitle} onChange={(event) => setMergeTitle(event.target.value)} /></label>
+        <label>Merged issue title<input type="text" required maxLength={100} value={mergeTitle} onChange={(event) => setMergeTitle(event.target.value)} /></label>
         <p className="import-note">The first selected issue keeps its assessments. Review them against the combined evidence.</p>
         <button className="import-button" type="submit">Merge selected issues</button>
       </form>}
@@ -115,7 +125,7 @@ export function IssueManagement() {
       event.preventDefault();
       if (queue.save(issueDraft)) choose(issueDraft.id);
     }}>
-      <label>Issue title<input required maxLength={100} value={issueDraft.title} onChange={(event) => setIssueDraft({ ...issueDraft, title: event.target.value })} /></label>
+      <label>Issue title<input ref={draftTitle} type="text" required maxLength={100} value={issueDraft.title} onChange={(event) => setIssueDraft({ ...issueDraft, title: event.target.value })} /></label>
       <label>Problem description<textarea maxLength={1500} rows={3} value={issueDraft.description} onChange={(event) => setIssueDraft({ ...issueDraft, description: event.target.value })} /></label>
       <button className="import-button import-primary" type="submit">Save issue details</button>
       <button className="import-button" type="button" onClick={() => setIssueDraft(null)}>Cancel issue edit</button>
@@ -123,7 +133,7 @@ export function IssueManagement() {
     {current ? <>
       <h3>{current.title}</h3>
       {current.description && <p className="priority-text">{current.description}</p>}
-      <p>{evidence.length ? `${evidence.length} supporting reviews` : "No supporting feedback"} · {analysed.size ? `${(evidence.filter(({ id }) => analysed.has(id)).length / analysed.size * 100).toFixed(1)}% of analysed feedback` : "Analysed share unavailable"}</p>
+      <p>{evidence.length ? plural(evidence.length, "supporting review") : "No supporting feedback"} · {analysed.size ? `${(evidence.filter(({ id }) => analysed.has(id)).length / analysed.size * 100).toFixed(1)}% of analysed feedback` : "Analysed share unavailable"}</p>
       <p className="priority-text">Sentiment {stats(evidence.map(({ id }) => predicted.get(id)))} · Sources {stats(evidence.map(({ source }) => source))}</p>
       <p className="priority-text">Dates {dates.length ? `${dates[0]} to ${dates.at(-1)}` : "Unavailable"} · Categories {stats(evidence.map(({ category }) => category))}</p>
       <div className="import-actions">
@@ -150,7 +160,7 @@ export function IssueManagement() {
         </select></label> : <label>Filter feedback source (exact)<input type="search" value={source} onChange={(event) => { setSource(event.target.value); setPage(1); }} /></label>}
       </div>
     </>}
-    <p role="status">{rows.length} matching reviews · {validSelection.length} selected</p>
+    <p role="status">{plural(rows.length, "matching review")} · {validSelection.length} selected</p>
     <ul className="priority-picker">
       {rows.slice((activePage - 1) * pageSize, activePage * pageSize).map((record) => <li key={record.id}>
         <input type="checkbox" aria-label={`Select CSV row ${record.originalRow}`} checked={selected.includes(record.id)} onChange={() => toggle(selected, record.id, setSelected)} />
@@ -168,7 +178,7 @@ export function IssueManagement() {
         <button className="import-button" disabled={!destination} onClick={() => {
           if (queue.edit({ type: "assign", ids: validSelection, from: current?.id, target: destination })) clearSelection();
         }}>{current ? "Move selected feedback" : "Assign selected feedback"}</button>
-        <label>New issue title<input maxLength={100} value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+        <label>New issue title<input type="text" maxLength={100} value={title} onChange={(event) => setTitle(event.target.value)} /></label>
         <button className="import-button" disabled={!title.trim()} onClick={() => {
           const id = crypto.randomUUID();
           if (queue.edit({ type: "create", ids: validSelection, from: current?.id, id, title })) choose(id);

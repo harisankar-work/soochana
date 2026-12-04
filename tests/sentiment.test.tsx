@@ -186,11 +186,11 @@ it("announces progress and displays searchable, sortable, filterable predictions
   const table = screen.getByRole("table", { name: "Sentiment predictions" });
   fireEvent.change(screen.getByLabelText("Sort predictions"), { target: { value: "low" } });
   expect(within(table).getAllByRole("row")[1]).toHaveTextContent("54.0%Review");
-  fireEvent.click(screen.getByLabelText("Low-confidence only"));
+  fireEvent.click(screen.getByLabelText("Needs review only"));
   expect(within(table).getAllByRole("row")).toHaveLength(2);
   fireEvent.change(screen.getByLabelText("Filter sentiment"), { target: { value: "Positive" } });
   expect(screen.getByText(/no predictions match/i)).toBeVisible();
-  fireEvent.click(screen.getByLabelText("Low-confidence only"));
+  fireEvent.click(screen.getByLabelText("Needs review only"));
   fireEvent.change(screen.getByLabelText("Search predictions"), { target: { value: "NOON" } });
   expect(screen.getByText(/no predictions match/i)).toBeVisible();
   fireEvent.change(screen.getByLabelText("Filter sentiment"), { target: { value: "Neutral" } });

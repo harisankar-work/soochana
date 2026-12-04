@@ -13,6 +13,7 @@ import { defaults, evidenceFor, factorLabels, factors, frequencyBenchmark, rank,
 import { defaultWeightInputs } from "./use-prioritization";
 import { trendContext } from "../issues/trends";
 import { TrendBadge } from "../issues/trend-view";
+import { plural } from "@/lib/plural";
 
 type Session = ReturnType<typeof useFeedbackSession>;
 type Entry = { candidate: Candidate; observed: ReturnType<typeof evidenceFor> };
@@ -140,14 +141,14 @@ function Workspace({ dataset, session }: { dataset: Session["dataset"]; session:
   return <div className="feedback-import priority-workspace">
     <section className="panel import-panel" aria-labelledby="priority-overview">
       <h2 id="priority-overview">Investigation queue</h2>
-      {dataset ? <p className="file-info"><strong>{dataset.name}</strong> · {rows.length} imported reviews</p> : <>
+      {dataset ? <p className="file-info"><strong>{dataset.name}</strong> · {plural(rows.length, "imported review")}</p> : <>
         <h3>Import feedback to prioritize issues</h3>
         <p>No feedback is loaded. You can record a problem now and add evidence after importing.</p>
         <div className="import-actions"><Link className="import-button" href="/feedback">Go to Feedback Analysis</Link><Link className="import-button" href="/feedback#demo">Try Demo Dataset</Link><PreparedDemoButton /></div>
       </>}
       {prioritization.problem && <p className="import-error" role="alert">{prioritization.problem}</p>}
-      <p role="status">{candidates.length} candidates · {active.length} scored · {candidates.length - active.length} unscored · {distinctEvidence} distinct supporting reviews</p>
-      <p className="import-note">Saved issues, drafts, and weights stay in this browser session and clear on refresh, tab close, or dataset replacement. Export your work before leaving.</p>
+      <p role="status">{plural(candidates.length, "candidate")} · {active.length} scored · {candidates.length - active.length} unscored · {plural(distinctEvidence, "distinct supporting review")}</p>
+      <p className="import-note">Saved issues, drafts, and weights stay in this browser session and clear on refresh, tab close, or dataset replacement. The browser asks before you leave. Export your work to keep it.</p>
       <div className="import-actions">
         <button className="import-button import-primary" disabled={locked} onClick={() => setDraft(newCandidate(crypto.randomUUID()))}>Add Manual Issue</button>
       </div>
@@ -196,6 +197,7 @@ function Workspace({ dataset, session }: { dataset: Session["dataset"]; session:
 
     <section className="panel import-panel" aria-labelledby="priority-weights">
       <h2 id="priority-weights">Priority weights</h2>
+      <p className="priority-formula"><span>Score = Σ weight × points</span><span>Frequency points = min(100, reviews ÷ {frequencyBenchmark} × 100)</span><span>Rating points = (rating − 1) × 25</span></p>
       <details className="import-note">
         <summary>How the priority score works</summary>
         <p>Each issue gets up to 100 points from four factors. Frequency counts its supporting reviews: {frequencyBenchmark} or more earns full credit, half that earns half. Severity, business impact and evidence confidence are your 1 to 5 ratings, where 1 earns nothing and 5 earns full credit. The weights below set how much each factor counts. An issue is scored once all three ratings are set.</p>

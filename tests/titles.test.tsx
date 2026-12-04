@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyphraseTitles, snippetTitle } from "@/features/issues/titles";
+import { issueTitles, keyphraseTitles, snippetTitle } from "@/features/issues/titles";
 
 describe("issue titles", () => {
   const groups = [
@@ -27,5 +27,28 @@ describe("issue titles", () => {
     expect(long.length).toBeLessThanOrEqual(60);
     expect(long.endsWith("…")).toBe(true);
     expect(long).not.toMatch(/\s…$/);
+  });
+});
+
+describe("readable issue titles", () => {
+  const groups = [
+    ["The refund never arrived after my return", "Still waiting on a refund for the return I sent", "Refund took three weeks after the return"],
+    ["Checkout fails when I pay by card", "Card payment fails at checkout, every time", "Checkout keeps failing on card payment"],
+    ["Love the new design", "Great design, easy to read"],
+  ];
+  const representatives = groups.map((texts) => texts[0]);
+
+  it("takes a short clause from the group's own reviews that names its distinctive terms", () => {
+    const [refund, checkout] = issueTitles(groups, representatives);
+    expect(refund.toLowerCase()).toMatch(/refund/);
+    expect(refund.toLowerCase()).toMatch(/return/);
+    expect(refund).not.toContain(", ");
+    expect(checkout).toBe("Card payment fails at checkout");
+  });
+
+  it("uses a one-term clause, and falls back to the representative review when nothing recurs", () => {
+    expect(issueTitles(groups, representatives)[2]).toBe("Love the new design");
+    const unrelated = [["Totally unrelated words here", "Something different entirely"], ...groups];
+    expect(issueTitles(unrelated, unrelated.map((texts) => texts[0]))[0]).toBe("Totally unrelated words here");
   });
 });

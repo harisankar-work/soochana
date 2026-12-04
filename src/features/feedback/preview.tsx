@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { FeedbackRecord, ImportReport } from "./validation";
+import { plural } from "@/lib/plural";
 
 const PAGE_SIZE = 20;
 const sortOptions = {
@@ -69,7 +70,7 @@ export function FeedbackPreview({ records }: { records: FeedbackRecord[] }) {
           </select>
         </label>
       </div>
-      <p role="status">{results.length} matching · {records.length} accepted records</p>
+      <p role="status">{results.length} matching · {plural(records.length, "accepted record")}</p>
       {results.length === 0 ? (
         <p className="import-note">{records.length ? "No records match your search. Try a different term." : "No records passed validation. Review the column mapping or choose another file."}</p>
       ) : (

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { CellText, Pagination } from "../feedback/preview";
 import { useFeedbackSession } from "../feedback/session";
-import { labels, MAX_ANALYSIS_COUNT, MODEL_ID, type Label, type Prediction, type Reason } from "./protocol";
+import { labels, MAX_ANALYSIS_COUNT, MODEL_ID, ratingConflict, type Label, type Prediction, type Reason } from "./protocol";
+import { plural } from "@/lib/plural";
 import type { FeedbackRecord } from "../feedback/validation";
 
 const statusText = {
@@ -31,11 +32,14 @@ function SentimentResults({ predictions, records }: { predictions: Prediction[];
   const [threshold, setThreshold] = useState(60);
   const [page, setPage] = useState(1);
   const source = new Map(records.map((record) => [record.id, record]));
+  const conflicts = predictions.filter((prediction) => ratingConflict(prediction.label, source.get(prediction.feedbackId)?.rating)).length;
   const results = predictions.flatMap((prediction) => {
     const record = source.get(prediction.feedbackId);
-    if (!record || (filter && prediction.label !== filter) || (reviewOnly && prediction.confidence >= threshold / 100)) return [];
+    if (!record || (filter && prediction.label !== filter)) return [];
+    const conflict = ratingConflict(prediction.label, record.rating);
+    if (reviewOnly && prediction.confidence >= threshold / 100 && !conflict) return [];
     if (!record.text.toLowerCase().includes(query.trim().toLowerCase())) return [];
-    return [{ prediction, record }];
+    return [{ prediction, record, conflict }];
   }).sort((a, b) => {
     if (order === "high") return b.prediction.confidence - a.prediction.confidence;
     if (order === "low") return a.prediction.confidence - b.prediction.confidence;
@@ -45,7 +49,7 @@ function SentimentResults({ predictions, records }: { predictions: Prediction[];
   return (
     <>
       <h3 className="font-bold">Review predictions</h3>
-      <details className="import-note more-info"><summary>What confidence means</summary><p>Confidence is the model’s assigned score. The review threshold helps identify predictions to inspect manually.</p></details>
+      <details className="import-note more-info"><summary>What “Review” means</summary><p>Confidence is the model’s assigned score. A prediction needs review when its confidence is below the threshold, or when it disagrees with the star rating: Positive on a 1–2★ review, or Negative on a 4–5★ review. Sarcasm often causes this.</p></details>
       <div className="preview-controls">
         <label>Search predictions<input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></label>
         <label>Filter sentiment<select value={filter} onChange={(event) => { setFilter(event.target.value as Label | ""); setPage(1); }}>
@@ -60,18 +64,19 @@ function SentimentResults({ predictions, records }: { predictions: Prediction[];
         <label>Low-confidence threshold<select value={threshold} onChange={(event) => { setThreshold(Number(event.target.value)); setPage(1); }}>
           {[50, 60, 70, 80, 90].map((value) => <option key={value} value={value}>Below {value}%</option>)}
         </select></label>
-        <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={reviewOnly} onChange={(event) => { setReviewOnly(event.target.checked); setPage(1); }} />Low-confidence only</label>
+        <label className="preview-check"><input type="checkbox" checked={reviewOnly} onChange={(event) => { setReviewOnly(event.target.checked); setPage(1); }} />Needs review only</label>
       </div>
-      <p role="status">{results.length} matching predictions</p>
+      <p role="status">{plural(results.length, "matching prediction")}{conflicts > 0 && ` · ${plural(conflicts, "prediction disagrees", "predictions disagree")} with the star rating`}</p>
       {results.length === 0 ? <p className="import-note">No predictions match. Adjust your filters or search.</p> : (
         <div className="import-table-scroll" role="region" aria-label="Sentiment results table" tabIndex={0}>
           <table className="import-table feedback-table">
             <caption className="sr-only">Sentiment predictions</caption>
             <thead><tr>{["Feedback", "Sentiment", "Model confidence", "Source", "Rating", "Original row"].map((heading) => <th scope="col" key={heading}>{heading}</th>)}</tr></thead>
-            <tbody>{results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ prediction, record }) => (
+            <tbody>{results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ prediction, record, conflict }) => (
               <tr key={record.id}>
                 <td><CellText text={record.text} originalText={record.originalText} /></td>
-                <td><span className="font-bold">{prediction.label}</span>{prediction.reason && <div className="import-note">{reasonText(prediction.reason)}</div>}</td>
+                <td><span className="font-bold">{prediction.label}</span>{prediction.reason && <div className="import-note">{reasonText(prediction.reason)}</div>}
+                  {conflict && <div className="review-flag">Review · {record.rating}★ rating disagrees</div>}</td>
                 <td>{(prediction.confidence * 100).toFixed(1)}%{prediction.confidence < threshold / 100 && <div className="import-note">Review</div>}</td>
                 <td>{record.source ?? "—"}</td><td>{record.rating ?? "—"}</td><td>{record.originalRow}</td>
               </tr>
