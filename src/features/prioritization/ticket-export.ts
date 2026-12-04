@@ -171,7 +171,8 @@ export function teamSummary(entries: TicketEntry[], imported: number, datasetNam
       const facts = [
         `${count} ${count === 1 ? "review" : "reviews"} (${share(count, imported)})`,
         ...(observed.averageRating !== null ? [`avg ${observed.averageRating.toFixed(1)}★`] : []),
-        ...(observed.trend && observed.trend.recent !== observed.trend.previous ? [`${observed.trend.recent > observed.trend.previous ? "rising" : "falling"}: ${observed.trend.recent} in the last 28 days vs ${observed.trend.previous}`] : []),
+        ...((observed.trend.status === "rising" || observed.trend.status === "falling") && observed.trend.recent && observed.trend.previous && observed.trend.unit
+          ? [`${observed.trend.status}: ${observed.trend.recent.count} in the latest ${observed.trend.unit.name} vs ${observed.trend.previous.count} before`] : []),
         ...(result ? [`score ${result.total.toFixed(0)}, suggested ${suggestedPriority(result.total)} priority`] : []),
       ];
       const [top] = topQuotes(observed.evidence, 1);

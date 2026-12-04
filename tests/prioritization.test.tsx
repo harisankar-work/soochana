@@ -53,7 +53,7 @@ it("shows the team summary for review and copies it", async () => {
   const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
   try {
-    render(<TeamSummary entries={[{ candidate: first, observed: evidenceFor(first, rows, "2026-11-20", "2026-10-15") }]} imported={3} datasetName="reviews.csv" />);
+    render(<TeamSummary entries={[{ candidate: first, observed: evidenceFor(first, rows, null) }]} imported={3} datasetName="reviews.csv" />);
     fireEvent.click(screen.getByRole("button", { name: "Write a summary for Slack, Teams or email" }));
     const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name: /Team summary/ });
     expect(field.value).toContain("1. Checkout · 2 reviews (67%)");
@@ -233,6 +233,7 @@ describe("priority scoring", () => {
     const [header, row] = trackerRows([entry], all.length, defaults);
     expect(row[header.indexOf("Trend")]).toBe("Rising");
     expect(jiraRows([entry], all.length, defaults)[1]).toContain("trend-rising");
+    expect(teamSummary([entry], all.length)).toContain("rising: 10 in the latest week vs 1 before");
   });
 });
 
