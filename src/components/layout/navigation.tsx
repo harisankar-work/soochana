@@ -3,6 +3,7 @@
 import { AudioLines, Compass, LayoutDashboard, MessagesSquare, Target } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ThemeToggle } from "./theme-toggle";
 
 const destinations = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -16,10 +17,13 @@ export function Navigation() {
 
   return (
     <aside className="sidebar">
-      <Link href="/" className="brand">
-        <span className="brand-mark"><AudioLines aria-hidden="true" size={21} /></span>
-        Soochana
-      </Link>
+      <div className="sidebar-top">
+        <Link href="/" className="brand">
+          <span className="brand-mark"><AudioLines aria-hidden="true" size={21} /></span>
+          Soochana
+        </Link>
+        <ThemeToggle />
+      </div>
       <nav aria-label="Main navigation">
         <ul className="nav-list">
           {destinations.map(({ href, label, icon: Icon }) => (

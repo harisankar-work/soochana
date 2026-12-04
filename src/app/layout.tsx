@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
+import { themeInitScript } from "@/components/layout/theme-toggle";
 import { DemoStatus } from "@/features/demo/demo-controls";
 import { FeedbackSession } from "@/features/feedback/session";
 import "./globals.css";
@@ -18,7 +19,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeInitScript }} /></head>
       <body><FeedbackSession><AppShell><DemoStatus />{children}</AppShell></FeedbackSession></body>
     </html>
   );
