@@ -5,9 +5,7 @@ const quotes = [
   { text: "The payment page timed out after I clicked Pay and charged my card twice.", tone: "Negative", issue: 0 },
   { text: "I can't plan around the delivery slot because it keeps getting pushed to tomorrow.", tone: "Negative", issue: 1 },
   { text: "I never receive the sign-in verification code, even after requesting another.", tone: "Negative", issue: 2 },
-  { text: "Card payment worked in the browser after failing in the app.", tone: "Neutral", issue: 0 },
   { text: "The courier apologized for the delivery delay, and the parcel turned up the next morning.", tone: "Neutral", issue: 1 },
-  { text: "The log-in screen keeps rejecting my verification code and locks me out of my account.", tone: "Negative", issue: 2 },
   { text: "Three failed payment attempts left three pending charges and no order.", tone: "Negative", issue: 0 },
 ] as const;
 
@@ -45,7 +43,7 @@ export function SignalSorter() {
           </li>
         ))}
       </ol>
-      <figcaption id="sorter-caption">From the sample dataset: 100 reviews grouped into issues, ranked by how many people report them.</figcaption>
+      <figcaption id="sorter-caption">Sample data: 100 reviews grouped into issues.</figcaption>
     </figure>
   );
 }

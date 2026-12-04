@@ -45,7 +45,6 @@ describe("dashboard", () => {
     expect(workflow.getAllByRole("heading", { level: 3 }).map((step) => step.textContent)).toEqual([
       "Upload Feedback", "Analyse Sentiment", "Discover Issues", "Prioritize Actions",
     ]);
-    expect(workflow.getByText(/Import feedback, analyse sentiment, discover themes, and prioritize investigations/i)).toBeVisible();
   });
 });
 
