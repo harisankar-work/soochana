@@ -54,7 +54,7 @@ describe("Milestone 10 independent dataset expectations", () => {
       evidenceIds: [chosen.record.id, chosen.record.id],
       severity: 5 as const, impact: 4 as const, confidence: 4 as const,
     };
-    const observed = evidenceFor(candidate, new Map(rows.map((row) => [row.record.id, row])), null, null);
+    const observed = evidenceFor(candidate, new Map(rows.map((row) => [row.record.id, row])), null);
     expect(observed).toMatchObject({ evidence: [chosen], missing: 0 });
     expect(score(candidate, observed.evidence.length, defaults)).toEqual({
       values: { frequency: 5, severity: 100, impact: 75, confidence: 75 },

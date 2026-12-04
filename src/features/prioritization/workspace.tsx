@@ -11,6 +11,8 @@ import { exportEvidence, exportIssues, exportTickets, TeamSummary } from "./expo
 import { PriorityDetail } from "./priority-detail";
 import { defaults, evidenceFor, factorLabels, factors, frequencyBenchmark, rank, sensitivity, validWeights, type Weights } from "./scoring";
 import { defaultWeightInputs } from "./use-prioritization";
+import { trendContext } from "../issues/trends";
+import { TrendBadge } from "../issues/trend-view";
 
 type Session = ReturnType<typeof useFeedbackSession>;
 type Entry = { candidate: Candidate; observed: ReturnType<typeof evidenceFor> };
@@ -22,13 +24,13 @@ function QueueTable({ entries, ranked, open, title }: { entries: Entry[]; ranked
   return <div className="import-table-scroll" role="region" aria-label={`${title} table`} tabIndex={0}>
     <table className="import-table priority-queue">
       <caption className="sr-only">{title}</caption>
-      <thead><tr>{["Rank", "Issue", "Type", "Evidence / frequency", "Severity", "Business impact", "Evidence confidence", "Urgency", "Effort", "Score", "Review", "Reassessment"].map((column) => <th key={column} scope="col">{column}</th>)}</tr></thead>
+      <thead><tr>{["Rank", "Issue", "Type", "Evidence / frequency", "Trend", "Severity", "Business impact", "Evidence confidence", "Urgency", "Effort", "Score", "Review", "Reassessment"].map((column) => <th key={column} scope="col">{column}</th>)}</tr></thead>
       <tbody>{entries.map(({ candidate, observed }) => {
         const scored = ranked.get(candidate.id);
         return <tr key={candidate.id}>
           <td>{scored?.rank ?? "—"}</td>
           <th scope="row"><button className="priority-title-button" onClick={() => open(candidate.id)} aria-label={`View ${candidate.title}`}>{candidate.title}</button>{candidate.illustrative && <span className="import-note block">Illustrative demo assessments</span>}</th>
-          <td>{candidate.origin ? "Discovered" : "Manual"}</td><td>{observed.evidence.length}</td>
+          <td>{candidate.origin ? "Discovered" : "Manual"}</td><td>{observed.evidence.length}</td><td><TrendBadge trend={observed.trend} /></td>
           <td>{candidate.severity ?? "—"}</td><td>{candidate.impact ?? "—"}</td><td>{candidate.confidence ?? "—"}</td><td>{candidate.urgency ?? "—"}</td><td>{candidate.effort ?? "—"}</td>
           <td>{scored?.result.total.toFixed(2) ?? "Unscored"}</td><td>{candidate.review ?? "Needs review"}</td><td>{needsReassessment(candidate) ? "Required" : "—"}</td>
         </tr>;
@@ -87,7 +89,7 @@ function Workspace({ dataset, session }: { dataset: Session["dataset"]; session:
   const metadata = useMemo(() => {
     const dates = rows.flatMap(({ date }) => date ? [date] : []).sort();
     const sources = [...new Set(rows.flatMap(({ record }) => record.source ? [record.source] : []))].sort((a, b) => a.localeCompare(b));
-    return { first: dates[0] ?? null, latest: dates.at(-1) ?? null, sources };
+    return { trend: trendContext(dates), sources };
   }, [rows]);
   const grouping: Grouping | null = issues.result ? {
     groups: issues.result.groups, method: issues.result.algorithm, threshold: issues.result.threshold,
@@ -96,7 +98,7 @@ function Workspace({ dataset, session }: { dataset: Session["dataset"]; session:
   const weights = Object.fromEntries(factors.map((factor) => [factor, weightInputs[factor].trim() ? Number(weightInputs[factor]) : NaN])) as Weights;
   const valid = validWeights(weights);
   const entries = useMemo(() => candidates.map((candidate) => ({
-    candidate, observed: evidenceFor(candidate, lookup, metadata.latest, metadata.first),
+    candidate, observed: evidenceFor(candidate, lookup, metadata.trend),
   })), [candidates, lookup, metadata]);
   const input = entries.map(({ candidate, observed }) => ({ candidate, count: observed.evidence.length, missing: observed.missing }));
   const active = rank(input, weights);
