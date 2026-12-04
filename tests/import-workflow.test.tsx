@@ -39,7 +39,7 @@ describe("feedback import workflow", () => {
     expect(screen.getByText("Rejected records").parentElement).toHaveTextContent("2");
     fireEvent.click(screen.getByText("Inspect row issues (3)"));
     expect(screen.getByText(/duplicate of row 2/i)).toBeVisible();
-    expect(screen.getByText(/calendar date/)).toBeVisible();
+    expect(screen.getByText(/order is unclear/)).toBeVisible();
     click("Preview accepted records");
     const table = screen.getByRole("table", { name: "Accepted feedback" });
     fireEvent.change(screen.getByLabelText("Sort by"), { target: { value: "highest" } });
@@ -76,8 +76,8 @@ describe("feedback import workflow", () => {
 
   it("rejects invalid files, accepts drag and drop and handles pagination", async () => {
     const { container } = mount();
-    upload(container, "content", "invalid.txt");
-    expect(await screen.findByRole("alert")).toHaveTextContent(".csv extension");
+    upload(container, "content", "invalid.pdf");
+    expect(await screen.findByRole("alert")).toHaveTextContent(".csv, .tsv or .txt extension");
     const csv = "review\n" + Array.from({ length: 22 }, (_, index) => `Comment ${index + 1}`).join("\n");
     fireEvent.drop(screen.getByText(/drop a CSV here/i), { dataTransfer: { files: [new File([csv], "drop.csv")] } });
     await toPreview();

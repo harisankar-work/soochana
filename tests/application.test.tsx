@@ -54,8 +54,8 @@ describe("feature pages", () => {
   it("shows the CSV upload affordance and browser-only processing note", () => {
     const { container } = render(<FeedbackSession><FeedbackPage /></FeedbackSession>);
     expect(screen.getByRole("button", { name: "Browse CSV" })).toBeEnabled();
-    expect(screen.getByText(/file[s]? are processed in this browser/i)).toBeVisible();
-    expect(container.querySelector('input[type="file"]')).toHaveAttribute("accept", ".csv,text/csv");
+    expect(screen.getByText(/are processed in this browser/i)).toBeVisible();
+    expect(container.querySelector('input[type="file"]')).toHaveAttribute("accept", ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain");
   });
 
   it("shows the issue empty state and links to feedback import", () => {

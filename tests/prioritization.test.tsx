@@ -6,8 +6,8 @@ import type { FeedbackRecord } from "@/features/feedback/validation";
 import { cluster, similarityMatrix } from "@/features/issues/clustering";
 import type { Event, Request } from "@/features/issues/protocol";
 import { attachGroup, newCandidate, snapshotIsStale, validateCandidate, type Candidate, type Grouping } from "@/features/prioritization/candidates";
-import { JiraDraft, ticketCell } from "@/features/prioritization/exports";
-import { defaultDescription, explainScore, jiraRows, queueMarkdown, ticketBody, suggestedPriority, ticketMarkdown, topQuotes, trackerRows } from "@/features/prioritization/ticket-export";
+import { JiraDraft, TeamSummary, ticketCell } from "@/features/prioritization/exports";
+import { defaultDescription, explainScore, jiraRows, teamSummary, queueMarkdown, ticketBody, suggestedPriority, ticketMarkdown, topQuotes, trackerRows } from "@/features/prioritization/ticket-export";
 import { defaults, evidenceFor, rank, score, sensitivity, suggestAssessments, validWeights } from "@/features/prioritization/scoring";
 import { PrioritizationWorkspace } from "@/features/prioritization/workspace";
 import { CandidateEditor } from "@/features/prioritization/candidate-editor";
@@ -41,6 +41,24 @@ it("selects the Jira draft for manual copying when clipboard access is denied", 
     expect(document.activeElement).toBe(draft);
     expect(draft.selectionStart).toBe(0);
     expect(draft.selectionEnd).toBe(draft.value.length);
+  } finally {
+    if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  }
+});
+
+it("shows the team summary for review and copies it", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  try {
+    render(<TeamSummary entries={[{ candidate: first, observed: evidenceFor(first, rows, "2026-11-20", "2026-10-15") }]} imported={3} datasetName="reviews.csv" />);
+    fireEvent.click(screen.getByRole("button", { name: "Write a summary for Slack, Teams or email" }));
+    const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name: /Team summary/ });
+    expect(field.value).toContain("1. Checkout · 2 reviews (67%)");
+    fireEvent.click(screen.getByRole("button", { name: "Copy summary" }));
+    await screen.findByText(/Summary copied/);
+    expect(writeText).toHaveBeenCalledWith(field.value);
   } finally {
     if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
     else Reflect.deleteProperty(navigator, "clipboard");
@@ -90,6 +108,19 @@ describe("ticket exports", () => {
     expect(header[0]).toBe("Title");
     expect(row[0]).toBe("Checkout");
     expect(queueMarkdown([entry], 3, defaults, "reviews.csv")).toContain("| 1 | Checkout | 2 |");
+  });
+
+  it("writes a short plain-text summary for Slack, Teams or email", () => {
+    const entries = Array.from({ length: 7 }, (_, index) => ({ ...entry, rank: index + 1, candidate: { ...entry.candidate, title: `Issue ${index + 1}` } }));
+    const text = teamSummary(entries, 3, "reviews.csv");
+    expect(text.split("\n")[0]).toBe("Top customer issues from reviews.csv (3 reviews analysed in Soochana)");
+    expect(text).toContain(`1. Issue 1 · 2 reviews (67%) · avg 1.5★ · score ${result.total.toFixed(0)}, suggested ${suggestedPriority(result.total)} priority`);
+    expect(text).toContain("   “Checkout fails”");
+    expect(text).toContain("5. Issue 5");
+    expect(text).not.toContain("6. Issue 6");
+    expect(text).toContain("Plus 2 more issues in the full list.");
+    expect(text).not.toMatch(/\*\*|##/);
+    expect(teamSummary([{ ...entry, result: undefined }], 3)).toContain("not scored yet");
   });
 
   it("keeps the Markdown summary table on consecutive lines so it renders", () => {

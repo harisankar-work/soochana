@@ -42,17 +42,25 @@ Open **Feedback Analysis**, browse for or drop a CSV, review the detected column
 
 ### CSV format
 
-Use UTF-8 with or without a BOM, a header row, and one feedback entry per data record. Comma, semicolon, and tab delimiters are detected automatically. Quoted fields can contain delimiters, escaped quotes, and line breaks. Both LF and CRLF line endings are supported.
+Use UTF-8 (or UTF-16 with a byte order mark, as in Google Play review reports), a header row, and one feedback entry per data record. Comma, semicolon, and tab delimiters are detected automatically. Quoted fields can contain delimiters, escaped quotes, and line breaks. Both LF and CRLF line endings are supported. Files can end in .csv, .tsv or .txt. Excel files need saving as CSV first.
 
 | Field | Example headers | Accepted values |
 | --- | --- | --- |
-| Feedback text (required) | review, review_text, feedback, feedback_text, text, comment, message, ticket_description, description | Nonblank text, up to 10,000 UTF-16 code units before trimming |
-| Date | date, created_at, timestamp, submitted_at | Valid calendar date in YYYY-MM-DD format |
-| Source | source, channel, platform | Free text |
-| Rating | rating, stars, score | Decimal number from 1 to 5, inclusive |
-| Category | category, topic, issue_type | Free text |
+| Feedback text (required) | review, review_text, review_content, feedback, text, comment, message, ticket_description, description, details | Nonblank text, up to 10,000 UTF-16 code units before trimming |
+| Title or subject | title, subject, review_title | Joined to the feedback text, so short tickets keep their subject |
+| Date | date, created_at, created_time, timestamp, submitted_at, Submit Date (UTC), Review Submit Date and Time | ISO dates and timestamps (with or without an offset), 2026/08/03, Aug 3, 2026, 3 Aug 2026, and 08/03/2026 or 03.08.2026 when the column shows the day and month order |
+| Source | source, channel, platform, via | Free text |
+| Rating | rating, stars, star_rating, score, review_stars | Decimal number from 1 to 5, inclusive |
+| Category | category, topic, issue_type, ticket_type, type, board | Free text |
 
-Matching ignores case and treats spaces and hyphens in headers like underscores. Ambiguous headers require manual selection. Each source column can map to one field.
+Matching ignores case and punctuation, so "Submit Date (UTC)" matches submit_date_utc. Ambiguous headers require manual selection. Each source column can map to one field. When no header names the feedback, as in Typeform and Google Forms where the header is the question, the column with the longest sentences is pre-selected. The mapping step says when the headers look like a known export (Google Play reviews, Zendesk or Freshdesk tickets, Intercom conversations, Typeform, Trustpilot, Canny or Google Forms). Recognition only explains the pre-filled columns; check them before continuing.
+
+Day and month order for numeric dates such as 3/4/2026 is read from the whole column: a first part above 12 means day first, a second part above 12 means month first. If every date could be either, those dates are flagged rather than guessed.
+
+### Other ways in
+
+- **Paste rows** copied from Google Sheets, Excel, Airtable or a Notion table, including the header row.
+- **Load a link** to a Google Sheet shared as "Anyone with the link", a "Publish to web" CSV link, or any https CSV that allows cross-site reads. The browser fetches it directly without cookies. Soochana has no server in the path.
 
 ### Limits and validation
 
@@ -60,7 +68,7 @@ Matching ignores case and treats spaces and hyphens in headers like underscores.
 - Each accepted row keeps its original feedback, trimmed display text, stable ID within the dataset, and logical CSV record number. The header is record 1 and a multiline quoted record counts as one row.
 - Blank feedback, feedback over the length limit, and mismatched field counts exclude a record. Blank data records count as missing feedback. The quality report shows one exclusion reason per row.
 - Duplicates use trimmed, case-insensitive feedback text with consecutive whitespace collapsed. The first eligible row wins, even when a later copy has different metadata. Similar wording remains separate. Duplicate and missing counts are subsets of rejected records.
-- Invalid dates or ratings on accepted rows produce warnings and are stored as missing. Blank optional values remain missing. Date-time strings, localized dates, and ratings outside the supported range require cleanup in the CSV source.
+- Invalid dates or ratings on accepted rows produce warnings and are stored as missing. Blank optional values remain missing. Dates whose day and month order is unclear, and ratings outside the supported range, require cleanup in the CSV source.
 
 ### Session and privacy
 
@@ -236,7 +244,7 @@ node scripts/report-segmentation.mjs /tmp/baseline.json /tmp/candidate.json /tmp
 
 Confirmed imports start browser-side discovery by default. The confirmation checkbox turns it off for the session. Issue Explorer and Prioritization share issues, evidence and review decisions. Suggestions from a new run remain separate from saved issue edits. Reviewers can merge, split, move, exclude, restore, undo, and create issues from one review or a problem statement. An evidence change pauses a previously assessed score until the reviewer reconfirms the assessments. The historical scoring formula and pinned models remain unchanged.
 
-Use **Send to Prioritization** to open the existing issue, then create a local Jira-ready draft or export the queue and evidence as CSV. Exported files can include original customer text. Refreshing clears imported data and edits.
+Use **Send to Prioritization** to open the existing issue, then create a local Jira-ready draft, export the queue and evidence as CSV, or write a short plain-text summary of the top five issues to paste into Slack, Teams or an email. Exported files can include original customer text. Refreshing clears imported data and edits.
 
 - [Walkthrough](docs/demo/milestone-11-workflow.md)
 - [Grouping evaluation](evaluation/reports/milestone-11-grouping.md)

@@ -5,7 +5,7 @@ import type { Row } from "../analytics/calculations";
 import type { Candidate } from "./candidates";
 import { needsReassessment } from "./candidates";
 import type { Weights } from "./scoring";
-import { jiraRows, queueMarkdown, suggestedPriority, ticketMarkdown, trackerRows, type TicketEntry } from "./ticket-export";
+import { jiraRows, queueMarkdown, suggestedPriority, teamSummary, ticketMarkdown, trackerRows, type TicketEntry } from "./ticket-export";
 
 export function csvCell(value: unknown) {
   const text = String(value ?? "");
@@ -96,6 +96,36 @@ export function JiraDraft({ entry, imported, weights }: { entry: TicketEntry; im
         }
       }}>Copy Jira-ready description</button>
       <button className="import-button" onClick={() => downloadFile("soochana-jira-draft.txt", new Blob([draft], { type: "text/plain;charset=utf-8" }))}>Download draft (.txt)</button>
+      <p className="sm:col-span-2" role="status">{notice}</p>
+    </>}
+  </div>;
+}
+
+// Copies a short update for a Slack or Teams channel or an email. Shown first so it can be checked before posting.
+export function TeamSummary({ entries, imported, datasetName }: { entries: TicketEntry[]; imported: number; datasetName?: string }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [notice, setNotice] = useState("");
+  const field = useRef<HTMLTextAreaElement>(null);
+  return <div className="preview-controls priority-fields">
+    <button className="import-button" onClick={() => {
+      setText(teamSummary(entries, imported, datasetName));
+      setOpen(true);
+      setNotice("");
+    }}>{open ? "Rebuild summary" : "Write a summary for Slack, Teams or email"}</button>
+    {open && <>
+      <label className="sm:col-span-2">Team summary (edit before posting)<textarea ref={field} rows={12} value={text} onChange={(event) => {
+        setText(event.target.value);
+        setNotice("");
+      }} /></label>
+      <button className="import-button" onClick={async () => {
+        try { await navigator.clipboard.writeText(text); setNotice("Summary copied. Paste it into Slack, Teams or an email."); }
+        catch {
+          field.current?.focus();
+          field.current?.select();
+          setNotice("Clipboard unavailable. Summary text selected. Copy it manually.");
+        }
+      }}>Copy summary</button>
       <p className="sm:col-span-2" role="status">{notice}</p>
     </>}
   </div>;

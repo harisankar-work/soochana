@@ -154,3 +154,33 @@ export function trackerRows(entries: TicketEntry[], imported: number, weights: W
       entry.observed.evidence.length, share(entry.observed.evidence.length, imported), entry.candidate.status]),
   ];
 }
+
+// A short update to paste into Slack, Microsoft Teams or an email. Plain text with numbered lines and one quote each,
+// so it reads the same in every tool without relying on its formatting syntax.
+export const SUMMARY_LIMIT = 5;
+
+export function teamSummary(entries: TicketEntry[], imported: number, datasetName = "feedback", limit = SUMMARY_LIMIT) {
+  const shown = entries.slice(0, limit);
+  const scored = entries.some((entry) => entry.result);
+  const lines = [
+    `Top customer issues from ${datasetName} (${imported} reviews analysed in Soochana)`,
+    "",
+    ...shown.flatMap((entry, index) => {
+      const { candidate, observed, result } = entry;
+      const count = observed.evidence.length;
+      const facts = [
+        `${count} ${count === 1 ? "review" : "reviews"} (${share(count, imported)})`,
+        ...(observed.averageRating !== null ? [`avg ${observed.averageRating.toFixed(1)}★`] : []),
+        ...(observed.trend && observed.trend.recent !== observed.trend.previous ? [`${observed.trend.recent > observed.trend.previous ? "rising" : "falling"}: ${observed.trend.recent} in the last 28 days vs ${observed.trend.previous}`] : []),
+        ...(result ? [`score ${result.total.toFixed(0)}, suggested ${suggestedPriority(result.total)} priority`] : []),
+      ];
+      const [top] = topQuotes(observed.evidence, 1);
+      const text = top?.record.originalText.replace(/\s+/g, " ").trim() ?? "";
+      const clipped = text.length > 160 ? `${text.slice(0, 159).trimEnd()}…` : text;
+      return [`${index + 1}. ${candidate.title} · ${facts.join(" · ")}`, ...(clipped ? [`   “${clipped}”`] : []), ""];
+    }),
+    ...(entries.length > shown.length ? [`Plus ${entries.length - shown.length} more ${entries.length - shown.length === 1 ? "issue" : "issues"} in the full list.`] : []),
+    scored ? "Scores and priorities are suggestions for the team to confirm." : "Issues are not scored yet, so they are listed by review count.",
+  ];
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}

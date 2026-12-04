@@ -8,20 +8,25 @@ export type CsvRow = { cells: string[]; originalRow: number };
 export type ParsedCsv = { headers: string[]; rows: CsvRow[] };
 
 export function validateFile(file: Pick<File, "name" | "size">) {
-  if (!/\.csv$/i.test(file.name)) throw new Error("Choose a file with a .csv extension.");
+  if (/\.xlsx?$/i.test(file.name)) throw new Error("Excel files can't be read directly. In Excel or Google Sheets, save or download the sheet as CSV, or copy the rows and paste them below.");
+  if (!/\.(csv|tsv|txt)$/i.test(file.name)) throw new Error("Choose a file with a .csv, .tsv or .txt extension.");
   if (file.size === 0) throw new Error("The file is empty. Choose a CSV with headers and feedback rows.");
   if (file.size > MAX_FILE_BYTES) throw new Error("The file exceeds 5 MiB. Split it into smaller CSV files.");
 }
 
 export async function readCsv(file: File): Promise<ParsedCsv> {
   validateFile(file);
-  let content: string;
+  return parseCsv(decodeText(new Uint8Array(await file.arrayBuffer())));
+}
+
+// UTF-8 by default. Google Play's review reports and Excel's "Unicode Text" are UTF-16 with a byte order mark.
+export function decodeText(bytes: Uint8Array) {
+  const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : "utf-8";
   try {
-    content = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+    return new TextDecoder(encoding, { fatal: true }).decode(bytes);
   } catch {
     throw new Error("This file could not be read as UTF-8. Save it as UTF-8 CSV and try again.");
   }
-  return parseCsv(content);
 }
 
 function hasUnsupportedControls(content: string) {
@@ -38,8 +43,11 @@ export function parseCsv(content: string): ParsedCsv {
     throw new Error("The file contains unsupported control characters. Export it as a UTF-8 CSV.");
   }
 
+  // Guess the delimiter without trailing line breaks. Papa counts the empty last line as a one-field row,
+  // which can make it reject tabs in short pasted tables and fall back to commas.
+  const { delimiter } = Papa.parse<string[]>(content.replace(/[\r\n]+$/, ""), { delimitersToGuess: [",", "\t", ";"], preview: 50 }).meta;
   const { data, errors, meta } = Papa.parse<string[]>(content, {
-    delimitersToGuess: [",", "\t", ";"],
+    delimiter,
     dynamicTyping: false,
     preview: MAX_ROWS + 2,
   });
