@@ -8,6 +8,7 @@ import { labels, parsePrediction, MODEL_REVISION as sentimentRevision } from "..
 import { validEmbedding, MODEL_REVISION as embeddingRevision } from "../src/features/issues/protocol.ts";
 import { cluster, similarityMatrix } from "../src/features/issues/clustering.ts";
 import { loadDataset } from "./evaluate-datasets.mjs";
+import { navLink } from "./nav-link.mjs";
 
 const [output, revision, baselinePath, publicDirectory] = process.argv.slice(2);
 assert.ok(output && revision, "Provide the output JSON path and the revision being served.");
@@ -146,7 +147,7 @@ async function evaluate(model, names) {
       }
       await page.getByRole("heading", { name: "Imported dataset" }).waitFor();
       const importMs = performance.now() - importStarted;
-      if (model === "embeddings") await page.getByRole("navigation").getByRole("link", { name: "Issue Explorer" }).click();
+      if (model === "embeddings") await navLink(page, "Issue Explorer").click();
       const before = assetRequests;
       const started = performance.now();
       await button(model === "embeddings" ? "Discover Feedback Groups" : "Analyse Sentiment").click();

@@ -16,17 +16,29 @@ describe("application shell", () => {
     expect(screen.getByRole("main")).toHaveTextContent("Page content");
     expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main-content");
     const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
-    expect(nav.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/");
-    expect(nav.getByRole("link", { name: "Feedback Analysis" })).toHaveAttribute("href", "/feedback");
-    expect(nav.getByRole("link", { name: "Issue Explorer" })).toHaveAttribute("href", "/issues");
-    expect(nav.getByRole("link", { name: "Prioritization" })).toHaveAttribute("href", "/prioritization");
+    expect(nav.getByRole("link", { name: /^Dashboard/ })).toHaveAttribute("href", "/");
+    expect(nav.getByRole("link", { name: /^Feedback Analysis/ })).toHaveAttribute("href", "/feedback");
+    expect(nav.getByRole("link", { name: /^Issue Explorer/ })).toHaveAttribute("href", "/issues");
+    expect(nav.getByRole("link", { name: /^Prioritization/ })).toHaveAttribute("href", "/prioritization");
+  });
+
+  it("names each link after its visible label, so phone tabs pass label-in-name", () => {
+    render(<AppShell><p>Page content</p></AppShell>);
+    const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
+    for (const [full, short] of [["Dashboard", "Home"], ["Feedback Analysis", "Feedback"], ["Issue Explorer", "Issues"], ["Prioritization", "Priorities"]]) {
+      const link = nav.getByRole("link", { name: new RegExp(`^${full}`) });
+      expect(link).not.toHaveAttribute("aria-label");
+      expect(link.querySelector(".nav-label")).toHaveTextContent(full);
+      expect(link.querySelector(".nav-label-short")).toHaveTextContent(short);
+      expect(link.querySelector(".nav-label-short")).not.toHaveAttribute("aria-hidden");
+    }
   });
 
   it("marks the current route for assistive technology", () => {
     vi.mocked(usePathname).mockReturnValueOnce("/issues");
     render(<AppShell>Page content</AppShell>);
-    expect(screen.getByRole("link", { name: "Issue Explorer", current: "page" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: /^Issue Explorer/, current: "page" })).toBeVisible();
+    expect(screen.getByRole("link", { name: /^Dashboard/ })).not.toHaveAttribute("aria-current");
   });
 });
 

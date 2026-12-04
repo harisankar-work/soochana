@@ -5,6 +5,7 @@ import { chromium } from "playwright-core";
 import { stageModelAssets } from "./qa-model-assets.mjs";
 import { cluster, METHODS, similarityMatrix } from "../src/features/issues/clustering.ts";
 import { validEmbedding } from "../src/features/issues/protocol.ts";
+import { navLink } from "./nav-link.mjs";
 
 const [mode = "baseline", method, rawCutoff] = process.argv.slice(2);
 const cutoff = Number(rawCutoff);
@@ -57,7 +58,7 @@ try {
     if (name.startsWith("Import ")) await manualDiscovery(page);
     await page.getByRole("button", { name, exact: true }).click();
   }
-  await page.getByRole("navigation").getByRole("link", { name: "Issue Explorer" }).click();
+  await navLink(page, "Issue Explorer").click();
   const started = performance.now();
   await page.getByRole("button", { name: "Discover Feedback Groups" }).click();
   await page.getByText(/^(Embedding run finished|Analysis could not finish)$/).waitFor({ timeout: 240_000 });

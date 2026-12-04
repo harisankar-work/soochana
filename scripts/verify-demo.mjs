@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { navLink } from "./nav-link.mjs";
 
 const base = (process.env.SOOCHANA_URL ?? process.env.VOICELOOP_URL) ?? "http://localhost:3000";
 const screenshots = (process.env.SOOCHANA_SCREENSHOTS ?? process.env.VOICELOOP_SCREENSHOTS);
@@ -18,7 +19,7 @@ async function verify(width) {
     if (new URL(request.url()).origin !== new URL(base).origin) external.push(request.url());
   });
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const nav = (name) => page.getByRole("navigation").getByRole("link", { name, exact: true }).click();
+  const nav = (name) => navLink(page, name).click();
   const capture = async (name, heading) => {
     const overflow = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((element) => element.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map((element) => [element.tagName, element.className, Math.round(element.getBoundingClientRect().right)]));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Horizontal overflow at ${width}px in ${name}: ${JSON.stringify(overflow)}`);

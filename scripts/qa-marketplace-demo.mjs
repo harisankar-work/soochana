@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { manualDiscovery } from "./manual-discovery.mjs";
+import { navLink } from "./nav-link.mjs";
 
 const base = new URL(process.env.SOOCHANA_URL ?? "http://127.0.0.1:3000");
 const output = process.env.SOOCHANA_SCREENSHOTS;
@@ -25,7 +26,7 @@ page.on("pageerror", (error) => problems.push(error.message));
 const button = (name) => page.getByRole("button", { name, exact: true });
 const heading = (name) => page.getByRole("heading", { name, exact: true });
 const text = (value) => page.getByText(value, { exact: true });
-const nav = (name) => page.getByRole("navigation").getByRole("link", { name, exact: true }).click();
+const nav = (name) => navLink(page, name).click();
 const metric = (scope, label, value) => scope.getByText(label, { exact: true }).locator("xpath=following-sibling::dd").filter({ hasText: new RegExp(`^\\s*${value}\\s*$`) }).waitFor();
 
 async function screen(name, anchor) {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "./theme-toggle";
 
+/* Only one label is displayed at a time (CSS), so the link's accessible name always matches the text people see. */
 const destinations = [
   { href: "/", label: "Dashboard", short: "Home", icon: LayoutDashboard },
   { href: "/feedback", label: "Feedback Analysis", short: "Feedback", icon: MessagesSquare },
@@ -28,10 +29,10 @@ export function Navigation() {
         <ul className="nav-list">
           {destinations.map(({ href, label, short, icon: Icon }) => (
             <li key={href}>
-              <Link href={href} aria-label={label} aria-current={pathname === href ? "page" : undefined} className="nav-link">
+              <Link href={href} aria-current={pathname === href ? "page" : undefined} className="nav-link">
                 <Icon aria-hidden="true" size={18} />
                 <span className="nav-label">{label}</span>
-                <span className="nav-label-short" aria-hidden="true">{short}</span>
+                <span className="nav-label-short">{short}</span>
               </Link>
             </li>
           ))}

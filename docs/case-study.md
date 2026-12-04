@@ -63,7 +63,7 @@ Accurate results don't help if getting data in and decisions out is painful, so 
 | Issue trends using a significance test on each issue's share of feedback | "Is this getting worse?" was the audit's missing question | On the 100-review demo, no issue is flagged as rising. At about 12 reviews a week that's the honest answer, so the app says "too few dated reviews" instead of guessing. |
 | Short issue titles taken from the group's own reviews, and suggested severity and confidence | Fragmented, unreadable themes and manual scoring were audit findings | Of 8 automatic titles on the demo, 4 read as a short sentence and 4 still fall back to a cut-off review. |
 | Flags when a sentiment label disagrees with the star rating | A positive label on a 1★ review should be checked by a person, not silently trusted | 1 of 100 demo reviews is flagged. The label isn't changed, because the rating can be wrong too. |
-| Minimal redesign with light and dark themes | Recruiters and users judge a tool in seconds | axe found no WCAG A/AA violations on desktop in either theme. On phones, the short tab labels don't match the links' accessible names, which is the next fix. |
+| Minimal redesign with light and dark themes | Recruiters and users judge a tool in seconds | A phone-width check found the short tab labels didn't match the links' accessible names, which desktop-only checks had missed. After the fix, axe finds no WCAG A/AA violations on desktop or phone in either theme. |
 
 ## What's next, and what I learned
 
@@ -72,7 +72,7 @@ Next:
 1. **Test on real customer data**, ideally a consenting small team's export, since every test set so far is synthetic or public.
 2. **Save work between sessions** with opt-in local storage, so the tool becomes something a PM reopens weekly.
 3. **Make the priority score less manual.** Severity and evidence confidence are now suggested from the data. Business impact is still a human input, and frequency could become a share of the dataset.
-4. **Fix the phone accessibility finding and test beyond Chromium**, on Safari and real phones.
+4. **Test beyond Chromium**, on Safari and real phones.
 5. **Handle non-English feedback**, shipped only if a multilingual model holds up on a held-back test set.
 
 What I learned:

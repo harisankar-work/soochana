@@ -2,6 +2,7 @@ import { manualDiscovery } from "./manual-discovery.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { stageModelAssets } from "./qa-model-assets.mjs";
+import { navLink } from "./nav-link.mjs";
 
 const browser = await chromium.launch({ executablePath: (process.env.SOOCHANA_CHROMIUM ?? process.env.VOICELOOP_CHROMIUM) });
 const origin = new URL((process.env.SOOCHANA_URL ?? process.env.VOICELOOP_URL) ?? "http://localhost:3000").origin;
@@ -45,7 +46,7 @@ try {
         if (label.startsWith("Import ") || label.startsWith("Replace dataset and import ")) await manualDiscovery(page);
         await button(label).click();
       }
-      if (model === "embeddings") await page.getByRole("navigation").getByRole("link",{name:"Issue Explorer"}).click();
+      if (model === "embeddings") await navLink(page, "Issue Explorer").click();
       const before = modelRequests;
       const start = performance.now();
       await button(model === "sentiment" ? "Analyse Sentiment" : "Discover Feedback Groups").click();

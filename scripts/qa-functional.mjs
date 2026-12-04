@@ -2,6 +2,7 @@ import { manualDiscovery } from "./manual-discovery.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { chromium, firefox, webkit } from "playwright-core";
+import { navLink } from "./nav-link.mjs";
 
 const require = createRequire(import.meta.url);
 const base = new URL(process.env.SOOCHANA_URL ?? "http://localhost:3000");
@@ -25,7 +26,7 @@ function controls(page) {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const text = (name) => page.getByText(name, { exact: true });
   const heading = (name) => page.getByRole("heading", { name, exact: true });
-  const nav = (name) => page.getByRole("navigation").getByRole("link", { name, exact: true });
+  const nav = (name) => navLink(page, name);
   const combo = (name) => page.getByRole("combobox", { name });
   async function select(csv, name = "synthetic.csv") {
     await page.locator('input[type="file"]').setInputFiles({ name, mimeType: "text/csv", buffer: Buffer.from(csv) });
