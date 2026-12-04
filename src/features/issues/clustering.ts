@@ -32,13 +32,29 @@ export function similarityMatrix(embeddings: readonly Embedding[]) {
   const ordered = [...embeddings].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   const ids = ordered.map(({ id }) => id);
   if (new Set(ids).size !== ids.length) throw new Error("Duplicate embedding IDs.");
+  const vectors = ordered.map(({ vector }) => vector);
+  const dimensions = vectors[0]?.length ?? 0;
+  // Same arithmetic as cosine(), with each vector's norm computed once.
+  const norms = vectors.map((vector) => {
+    if (!vector.length || vector.length !== dimensions) throw new Error("Invalid embedding pair.");
+    let sum = 0;
+    for (let i = 0; i < vector.length; i++) {
+      if (!Number.isFinite(vector[i])) throw new Error("Invalid embedding pair.");
+      sum += vector[i] * vector[i];
+    }
+    const norm = Math.sqrt(sum);
+    if (!Number.isFinite(norm) || norm <= EPSILON) throw new Error("Invalid embedding pair.");
+    return norm;
+  });
   const scores = ordered.map(() => new Float64Array(ordered.length));
   for (let i = 0; i < ordered.length; i++) {
     scores[i][i] = 1;
+    const a = vectors[i];
     for (let j = i + 1; j < ordered.length; j++) {
-      const score = cosine(ordered[i].vector, ordered[j].vector);
-      if (score === null) throw new Error("Invalid embedding pair.");
-      scores[i][j] = scores[j][i] = score;
+      const b = vectors[j];
+      let dot = 0;
+      for (let k = 0; k < dimensions; k++) dot += a[k] * b[k];
+      scores[i][j] = scores[j][i] = Math.max(-1, Math.min(1, dot / norms[i] / norms[j]));
     }
   }
   return { ids, scores };
@@ -69,17 +85,30 @@ export function cluster({ ids, scores }: ReturnType<typeof similarityMatrix>, th
     }
   } else {
     // Sorted IDs define a stable first-pair tie break. Merging retains the smaller slot.
+    // Each slot caches its best partner among later slots, so a merge rescans only the rows it affects.
+    const alive = new Uint8Array(ids.length).fill(1);
+    const bestScore = new Float64Array(ids.length).fill(-Infinity);
+    const bestPartner = new Int32Array(ids.length).fill(-1);
+    const rescan = (left: number) => {
+      let partner = -1, score = -Infinity;
+      const row = linkage[left];
+      for (let right = left + 1; right < ids.length; right++) {
+        if (alive[right] && row[right] >= threshold - EPSILON && row[right] > score + EPSILON) {
+          partner = right;
+          score = row[right];
+        }
+      }
+      bestPartner[left] = partner;
+      bestScore[left] = score;
+    };
+    for (let left = 0; left < ids.length; left++) rescan(left);
     while (active.length > 1) {
       let first = -1, second = -1, best = -Infinity;
-      for (let i = 0; i < active.length; i++) {
-        for (let j = i + 1; j < active.length; j++) {
-          const left = active[i], right = active[j];
-          const score = linkage[left][right];
-          if (score >= threshold - EPSILON && score > best + EPSILON) {
-            first = left;
-            second = right;
-            best = score;
-          }
+      for (const left of active) {
+        if (bestPartner[left] >= 0 && bestScore[left] > best + EPSILON) {
+          first = left;
+          second = bestPartner[left];
+          best = bestScore[left];
         }
       }
       if (first < 0) break;
@@ -101,6 +130,11 @@ export function cluster({ ids, scores }: ReturnType<typeof similarityMatrix>, th
           score = Math.min(linkage[first][other], linkage[second][other]);
         }
         linkage[first][other] = linkage[other][first] = score;
+      }
+      alive[second] = 0;
+      for (const left of active) {
+        if (left === first || bestPartner[left] === first || bestPartner[left] === second ||
+          (left < first && linkage[left][first] >= bestScore[left] - EPSILON)) rescan(left);
       }
     }
   }

@@ -38,7 +38,7 @@ const embeddings = accepted.map(({ id }, index) => ({
 }));
 assert.ok(embeddings.every(({ vector }) => validEmbedding(vector)));
 assert.equal(prepared.predictions.length, reference.count);
-const predictions = accepted.map(({ id }, index) => parsePrediction(id, prepared.predictions[index]));
+const predictions = accepted.map(({ id, text }, index) => parsePrediction(id, prepared.predictions[index], text));
 assert.ok(predictions.every(Boolean));
 const confusionMatrix = labels.map((label) => labels.map((predicted) =>
   reference.rows.filter((row, index) => row.sentiment === label && predictions[index].label === predicted).length));

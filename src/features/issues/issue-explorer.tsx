@@ -12,6 +12,7 @@ import type { FeedbackRecord } from "../feedback/validation";
 import type { Prediction } from "../sentiment/protocol";
 import type { IssueGroup } from "./clustering";
 import { groupingDefaults } from "./use-issues";
+import { groupingName } from "../prioritization/priority-detail";
 import { LIMIT, MODEL_ID, MODEL_REVISION } from "./protocol";
 
 const status = {
@@ -126,7 +127,7 @@ function DiscoveryPanel() {
           <label>Records to analyse<input className="sentiment-count" type="number" min="1" max={maximum} value={count ?? maximum} disabled={busy}
             aria-describedby="issue-scope" onChange={(event) => setCount(event.target.value)} /></label>
         </div>
-        <p id="issue-scope" className="import-note">Choose 1–{maximum} records, starting at the first accepted CSV row. Groups describe only the analysed sample.</p>
+        <p id="issue-scope" className="import-note">Choose 1–{maximum} records, starting at the first accepted CSV row. Groups describe only the analysed sample.{dataset.records.length > LIMIT ? ` Grouping covers up to ${LIMIT.toLocaleString("en")} records per run, because every pair of reviews is compared in this tab.` : ""}</p>
         <div className="import-actions">
           <button className="import-button import-primary" disabled={demoMode === "prepared" || busy || sentiment.busy || !valid} onClick={() => issues.start(dataset.records, selected)}>Discover Feedback Groups</button>
           {!busy && analysis.phase !== "idle" && <button className="import-button" disabled={demoMode === "prepared" || sentiment.busy || !valid} onClick={() => issues.start(dataset.records, selected)}>Retry discovery</button>}
@@ -144,9 +145,8 @@ function DiscoveryPanel() {
       {result && embedded > 0 && (
         <section className="panel import-panel" aria-labelledby="results-title">
           <h2 id="results-title">Feedback groups</h2>
-          {issues.usedBroaderSuggestions && <p className="issue-caution">Strict discovery found no recurring groups. These broader suggestions can combine distinct issues. Review their evidence before using them.</p>}
-          {!groups.length && method === "complete-link-v1" && <button className="import-button" onClick={() => configureGrouping("average-link-v1")}>Explore broader suggestions</button>}
-          <p className="import-note">{method === "complete-link-v1" ? "Complete-link" : "Average-link (exploratory)"} · Cutoff {threshold.toFixed(2)}</p>
+          <p className="import-note">{groupingName(method)} · Cutoff {threshold.toFixed(2)}</p>
+          {method === "average-link-v1" && <p className="issue-caution">Average-link groups more paraphrases, but it can also merge different topics. Review the supporting evidence before treating a group as one problem.</p>}
           <dl className="quality-stats">
             {[["Recurring groups", groups.length], ["Grouped records", embedded - result.ungrouped.length], ["Unassigned records", result.ungrouped.length], ["Potential issues", groups.filter(({ potential }) => potential).length]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
@@ -177,11 +177,11 @@ function DiscoveryPanel() {
                 configureGrouping(event.target.value === "average-link-v1" ? "average-link-v1" : "complete-link-v1");
                 setFilter("all");
               }}>
-                <option value="complete-link-v1">Complete-link (default)</option>
-                <option value="average-link-v1">Average-link (exploratory)</option>
+                <option value="average-link-v1">Average-link (default)</option>
+                <option value="complete-link-v1">Complete-link (stricter)</option>
               </select></label>
             </div>
-            <p className="issue-caution">Average-link can group more paraphrases, but it can also merge different topics. Review the supporting evidence before drawing conclusions.</p>
+            <p className="import-note">Complete-link finds fewer groups and can find none on small samples.</p>
           </details>
           <p role="status">{shown.length} matching groups</p>
           {shown.map((item) => <GroupCard key={`${method}:${threshold}:${item.group.id}`} {...item} predictions={predictions} />)}

@@ -242,9 +242,9 @@ it("warns about opposite predictions without suppressing the group or its eviden
   issues.emit({ type: "result", id: "2", vector: vector(-1) });
   issues.emit({ type: "done" });
   expect(screen.getByText(/Mixed sentiment/)).toBeVisible();
-  expect(screen.getByText(/Complete-link · Cutoff 0.75/)).toBeVisible();
-  fireEvent.change(screen.getByLabelText("Grouping method"), { target: { value: "average-link-v1" } });
-  expect(screen.getByText(/Average-link \(exploratory\) · Cutoff 0.45/)).toBeVisible();
+  expect(screen.getByText(/Average-link · Cutoff 0.45/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Grouping method"), { target: { value: "complete-link-v1" } });
+  expect(screen.getByText(/Complete-link \(stricter\) · Cutoff 0.75/)).toBeVisible();
   expect(FakeWorker.instances).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "View evidence" }));
   const card = within(screen.getByRole("article"));
@@ -256,7 +256,7 @@ it("warns about opposite predictions without suppressing the group or its eviden
   expect(screen.queryByRole("heading", { name: "Feedback groups" })).toBeNull();
 });
 
-it("offers broader groups after an automatic strict run returns zero groups", () => {
+it("groups imports with the same average-link default as the demo", () => {
   const { result } = renderHook(useFeedbackSession, { wrapper: FeedbackSession });
   act(() => result.current.setDataset(dataset, true));
   const worker = FakeWorker.instances[0];
@@ -264,11 +264,12 @@ it("offers broader groups after an automatic strict run returns zero groups", ()
   worker.emit({ type: "result", id: "1", vector: vector(0.6, 0.8) });
   worker.emit({ type: "result", id: "2", vector: vector(-1) });
   worker.emit({ type: "done" });
-  expect(result.current.issues.usedBroaderSuggestions).toBe(true);
+  expect(result.current.issues.method).toBe("average-link-v1");
+  expect(result.current.issues.threshold).toBe(0.45);
   expect(result.current.issues.result?.groups[0].feedbackIds).toEqual(["0", "1"]);
   expect(result.current.prioritization.candidates[0].severity).toBeNull();
   act(() => result.current.issues.configureGrouping("complete-link-v1"));
-  expect(result.current.issues.usedBroaderSuggestions).toBe(false);
+  expect(result.current.issues.threshold).toBe(0.75);
   expect(result.current.issues.result?.groups).toEqual([]);
   expect(FakeWorker.instances).toHaveLength(1);
 });

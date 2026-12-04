@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFeedbackSession } from "../feedback/session";
 import { LIMIT } from "../issues/protocol";
 import { labels } from "../sentiment/protocol";
+import { groupingName } from "../prioritization/priority-detail";
 import { BarChart, percent, ReviewTable, TrendChart } from "./charts";
 import { defaultFilters, filterRows, groupSources, makeRows, sourceKey, summarize, summarizeGroups, volumeTrend, type Bucket, type Filters } from "./calculations";
 
@@ -144,7 +145,7 @@ function Analytics({ dataset, sentiment, issues }: { dataset: NonNullable<Sessio
     </div>
 
     <Section id="group-summary" title="Recurring feedback themes">
-      <p>{issues.method === "complete-link-v1" ? "Complete-link" : "Average-link (exploratory)"} · Cutoff {issues.threshold.toFixed(2)} · {phaseLabels[issues.analysis.phase]}</p>
+      <p>{groupingName(issues.method)} · Cutoff {issues.threshold.toFixed(2)} · {phaseLabels[issues.analysis.phase]}</p>
       <p className="import-note">{issues.analysis.selected} selected for embedding · {issues.analysis.embeddings.length} of {all.length} imported embedded · {issues.analysis.failed} failed · {grouping.embeddedCount} of {matched.length} in this view embedded.</p>
       {!issues.busy && issues.analysis.selected > issues.analysis.embeddings.length && <p className="import-note">Embedding coverage is incomplete. The summary uses available results.</p>}
       {issues.result ? <>

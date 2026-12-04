@@ -44,8 +44,8 @@ export async function readPreparedMarketplace() {
   const bytes = Uint8Array.from(atob(asset.embeddings), (character) => character.charCodeAt(0));
   const view = new DataView(bytes.buffer);
   if (bytes.length !== records.length * DIMENSIONS * 4) throw new Error("Prepared embeddings are incomplete.");
-  const predictions = records.map(({ id }, index) => {
-    const prediction = parsePrediction(id, asset.predictions[index]);
+  const predictions = records.map(({ id, text }, index) => {
+    const prediction = parsePrediction(id, asset.predictions[index], text);
     if (!prediction) throw new Error("Prepared sentiment is incomplete.");
     return prediction;
   });

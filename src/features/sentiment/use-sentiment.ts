@@ -64,6 +64,7 @@ export function useSentiment() {
     active.current = true;
     const inputs = records.slice(0, count).map(({ id, text }) => ({ id, text }));
     const pending = new Set(inputs.map(({ id }) => id));
+    const texts = new Map(inputs.map(({ id, text }) => [id, text]));
     setAnalysis({ ...idle, phase: "preparing", selected: count });
 
     function fail(message: string) {
@@ -90,7 +91,7 @@ export function useSentiment() {
           case "row-error":
           case "result": {
             if (!pending.delete(data.id)) break;
-            const prediction = data.type === "result" ? parsePrediction(data.id, data.scores) : null;
+            const prediction = data.type === "result" ? parsePrediction(data.id, data.scores, texts.get(data.id)) : null;
             setAnalysis((previous) => prediction
               ? { ...previous, predictions: [...previous.predictions, prediction] }
               : { ...previous, failed: previous.failed + 1 });

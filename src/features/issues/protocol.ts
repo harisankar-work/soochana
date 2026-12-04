@@ -1,8 +1,13 @@
 export const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
 export const MODEL_REVISION = "751bff37182d3f1213fa05d7196b954e230abad9";
 export const DIMENSIONS = 384;
-export const LIMIT = 100;
-export const DEFAULT_THRESHOLD = 0.75;
+// Grouping compares every pair of reviews in this tab, so time and memory grow with the square of the count.
+// 2,000 reviews group in about 1.5 seconds; larger runs would freeze the page.
+export const LIMIT = 2_000;
+// One grouping default for the demo and for CSV imports. Complete-link stays available as a stricter option.
+export const DEFAULT_METHOD = "average-link-v1" as const;
+export const DEFAULT_THRESHOLD = 0.45;
+export const COMPLETE_LINK_THRESHOLD = 0.75;
 
 export type Embedding = { id: string; vector: Float32Array };
 export type Request = { run: number; records: { id: string; text: string }[] };
