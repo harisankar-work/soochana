@@ -2,7 +2,7 @@
 // Run after changing those sentences, with the pinned MiniLM files in a local folder:
 //   SOOCHANA_MODELS=/path/to/models node --experimental-strip-types scripts/embed-problem-prototypes.mjs
 // where /path/to/models/Xenova/all-MiniLM-L6-v2/ holds config.json, tokenizer files and onnx/model_quantized.onnx.
-// Node's ONNX runtime and the browser's WASM runtime agree to about 0.001 cosine, well inside PROBLEM_MARGIN.
+// On 133 texts Node and browser margins differed by 0.0014 on average (at most 0.015), with no decision changed.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";

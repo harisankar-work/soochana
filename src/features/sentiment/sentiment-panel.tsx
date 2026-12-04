@@ -136,7 +136,7 @@ export function SentimentPanel() {
           )}
         </>
       )}
-      <p className="import-note">The model often calls factual complaints Neutral. When it does, a 1–2★ rating marks the review Negative. Without a rating (or with 3★), the review is compared with general descriptions of something going wrong, using the grouping model (about 22 MiB more, downloaded only if needed), and marked Negative if it reads as a problem report. 4–5★ reviews keep the model’s label. The reason and the model’s own label are shown.</p>
+      <p className="import-note">The model often calls factual complaints Neutral. When it does, a 1–2★ rating marks the review Negative, and 3–5★ keep the model’s label. Feedback without a rating, such as support tickets, is compared with general descriptions of something going wrong, using the grouping model (about 22 MiB more, downloaded only if needed), and marked Negative if it reads as a problem report. This check is rough: it also flags some plain factual statements. The reason and the model’s own label are shown.</p>
       <p className="import-note">The models are English-only: non-English and code-mixed reviews (such as Hinglish) are usually called Neutral. The model was trained on English tweets. Product feedback, sarcasm, negation, mixed or very short reviews, and other languages can produce misleading results. Long text may be truncated for inference. The original review remains available.</p>
     </section>
   );

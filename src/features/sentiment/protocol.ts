@@ -56,15 +56,16 @@ export function parsePrediction(feedbackId: string, values: unknown, evidence: E
 // because they contain no emotional words. Two checks can turn a model Neutral into Negative. Positive and
 // Negative predictions are never changed.
 //
-// 1. Star rating. A 1 or 2 star rating is the customer's own verdict, so it wins.
-// 2. Problem report. The review is compared with general sentences that describe something going wrong and with
-//    general sentences that do not (a question, a request, thanks, a problem that was fixed). If it is closer to a
-//    problem sentence by at least PROBLEM_MARGIN, it is labelled Negative. A 4 or 5 star rating skips this check.
+// 1. Star rating. A rating is the customer's own verdict: 1 or 2 stars turn a model Neutral into Negative, and
+//    3 to 5 stars keep the model's label.
+// 2. Problem report, only for feedback without a rating (support tickets, tweets, survey answers). The review is
+//    compared with general sentences that describe something going wrong and with general sentences that do not
+//    (a question, a request, thanks, a problem that was fixed). If it is closer to a problem sentence by at least
+//    PROBLEM_MARGIN, it is labelled Negative.
 //
 // The sentences are deliberately generic and were frozen before evaluation. Do not add wording from a test set:
 // that is how the earlier phrase list overfit the demo. See README "Evaluation".
 export const LOW_RATING = 2;
-export const HIGH_RATING = 4;
 export const PROBLEM_MARGIN = 0.05;
 export const PROBLEM_SENTENCES = [
   "Something is broken and does not work the way it should.",
@@ -81,15 +82,15 @@ export const OTHER_SENTENCES = [
   "It is okay. Nothing special to report.",
 ] as const;
 
-// The worker runs the problem-report check only when the rating cannot decide.
+const rated = (rating: number | null | undefined): rating is number => typeof rating === "number" && Number.isFinite(rating);
+
+// The worker runs the problem-report check only for feedback without a rating.
 export function needsProblemCheck(rating: number | null | undefined) {
-  return !(typeof rating === "number" && Number.isFinite(rating) && (rating <= LOW_RATING || rating >= HIGH_RATING));
+  return !rated(rating);
 }
 
 function neutralReason({ rating, problemMargin }: Evidence): Reason | undefined {
-  const valid = typeof rating === "number" && Number.isFinite(rating) ? rating : null;
-  if (valid !== null && valid <= LOW_RATING) return { kind: "rating", rating: valid, modelLabel: "Neutral" };
-  if (valid !== null && valid >= HIGH_RATING) return undefined;
+  if (rated(rating)) return rating <= LOW_RATING ? { kind: "rating", rating, modelLabel: "Neutral" } : undefined;
   if (typeof problemMargin === "number" && Number.isFinite(problemMargin) && problemMargin >= PROBLEM_MARGIN) {
     return { kind: "problem-report", margin: problemMargin, modelLabel: "Neutral" };
   }
