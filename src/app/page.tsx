@@ -27,14 +27,12 @@ export default function Dashboard() {
       <section className="hero" aria-labelledby="dashboard-intro">
         <div className="hero-content">
           <h2 id="dashboard-intro">Turn customer feedback into clear product decisions.</h2>
-          <p>Start with synthetic shop reviews or import your own CSV. Trace patterns back to individual reviews before deciding what to investigate.</p>
+          <p>Upload a CSV of reviews or support tickets. Soochana finds the recurring problems, ranks them, and turns them into tickets for Jira or your project tool. Everything runs in this browser.</p>
           <div className="hero-actions">
-            <PreparedDemoButton className="primary-link" />
-            <Link href="/feedback#start-import" className="primary-link">
-              Try Demo Dataset <ArrowUpRight aria-hidden="true" size={16} />
-            </Link>
-            <Link href="/feedback" className="hero-upload">Upload Feedback</Link>
+            <Link href="/feedback" className="primary-link">Upload Feedback <ArrowUpRight aria-hidden="true" size={16} /></Link>
+            <PreparedDemoButton label="See a finished example" className="hero-upload" />
           </div>
+          <p className="import-note">Your CSV needs one column of feedback text. Rating, date, source and category columns are optional and add charts and trends. Columns named review, feedback, comment, rating, date or created are matched automatically. <a className="underline" href="/demo/soochana-demo.csv" download>Download a sample CSV</a> to see the format.</p>
         </div>
         <div className="hero-art" aria-hidden="true" />
       </section>

@@ -6,7 +6,8 @@ import type { FeedbackRecord } from "@/features/feedback/validation";
 import { cluster, similarityMatrix } from "@/features/issues/clustering";
 import type { Event, Request } from "@/features/issues/protocol";
 import { attachGroup, newCandidate, snapshotIsStale, validateCandidate, type Candidate, type Grouping } from "@/features/prioritization/candidates";
-import { JiraDraft } from "@/features/prioritization/exports";
+import { JiraDraft, ticketCell } from "@/features/prioritization/exports";
+import { explainScore, jiraRows, queueMarkdown, suggestedPriority, ticketMarkdown, topQuotes, trackerRows } from "@/features/prioritization/ticket-export";
 import { defaults, evidenceFor, rank, score, sensitivity, validWeights } from "@/features/prioritization/scoring";
 import { PrioritizationWorkspace } from "@/features/prioritization/workspace";
 import { parsePrediction } from "@/features/sentiment/protocol";
@@ -30,7 +31,7 @@ it("selects the Jira draft for manual copying when clipboard access is denied", 
     value: { writeText: vi.fn().mockRejectedValue(new DOMException("Denied", "NotAllowedError")) },
   });
   try {
-    render(<JiraDraft candidate={first} evidence={[]} />);
+    render(<JiraDraft entry={{ candidate: first, observed: evidenceFor(first, rows, "2026-11-20", "2026-10-15") }} imported={3} weights={defaults} />);
     fireEvent.click(screen.getByRole("button", { name: "Generate Jira-ready draft" }));
     const draft = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Jira-ready description" });
     fireEvent.change(draft, { target: { value: "My edited issue description" } });
@@ -43,6 +44,57 @@ it("selects the Jira draft for manual copying when clipboard access is denied", 
     if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
     else Reflect.deleteProperty(navigator, "clipboard");
   }
+});
+
+describe("ticket exports", () => {
+  const observed = evidenceFor(first, rows, "2026-11-20", "2026-10-15");
+  const result = score(first, observed.evidence.length, defaults)!;
+  const entry = { candidate: { ...first, description: "Customers cannot pay.", notes: "Seen in support too" }, observed, result, rank: 1 };
+
+  it("explains the score in plain words with each factor's points", () => {
+    const text = explainScore(result, 2, defaults);
+    expect(text).toMatch(new RegExp(`^Scores ${result.total.toFixed(0)} of 100\\.`));
+    expect(text).toContain("2 of the 20 reviews needed for full frequency credit");
+    expect(text).toContain(`severity ${result.contributions.severity.toFixed(1)}`);
+  });
+
+  it("suggests a priority band from the score", () => {
+    expect([suggestedPriority(80), suggestedPriority(50), suggestedPriority(10), suggestedPriority(undefined)]).toEqual(["High", "Medium", "Low", ""]);
+  });
+
+  it("puts the most telling quotes first", () => {
+    expect(topQuotes(observed.evidence).map(({ record }) => record.id)).toEqual(["a", "b"]);
+  });
+
+  it("builds a ticket with evidence counts, the score, quotes and labels", () => {
+    const text = ticketMarkdown(entry, 3, defaults);
+    expect(text).toContain("## Checkout");
+    expect(text).toContain("- 2 reviews (67% of 3 imported)");
+    expect(text).toContain('- "Checkout fails" (1.5★ · App · 2026-11-20 · CSV row 2)');
+    expect(text).toContain("Reviewer notes: Seen in support too");
+    expect(text).toContain("Labels: customer-feedback, soochana");
+  });
+
+  it("writes Jira rows with Summary and repeated Labels columns and plain-text descriptions", () => {
+    const [header, row] = jiraRows([entry], 3, defaults);
+    expect(header.slice(0, 4)).toEqual(["Summary", "Issue Type", "Priority", "Description"]);
+    expect(header.slice(4).every((column) => column === "Labels")).toBe(true);
+    expect(row[0]).toBe("Checkout");
+    expect(row[3]).not.toContain("**");
+    expect(row.length).toBe(header.length);
+  });
+
+  it("writes generic tracker rows and a Markdown queue", () => {
+    const [header, row] = trackerRows([entry], 3, defaults);
+    expect(header[0]).toBe("Title");
+    expect(row[0]).toBe("Checkout");
+    expect(queueMarkdown([entry], 3, defaults, "reviews.csv")).toContain("| 1 | Checkout | 2 |");
+  });
+
+  it("keeps ticket text readable while defusing spreadsheet formulas", () => {
+    expect(ticketCell("=1+1 Problem")).toBe('" =1+1 Problem"');
+    expect(ticketCell('Say "hi"')).toBe('"Say ""hi"""');
+  });
 });
 
 describe("priority scoring", () => {

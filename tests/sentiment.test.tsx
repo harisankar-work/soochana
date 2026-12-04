@@ -57,6 +57,24 @@ describe("model score validation", () => {
     expect(parsePrediction("record", neutral, "Charged my card twice.")?.rule).toBeDefined();
     expect(parsePrediction("record", neutral)?.rule).toBeUndefined();
   });
+  // Idioms found when the rule was run on an unseen clothing-review dataset.
+  it.each([
+    "I have never received so many compliments on a dress.",
+    "It keeps me cozy in my freezing office.",
+    "The skirt length just did not work for me.",
+    "It doesn't work with any of my jeans.",
+    "They need to be broken in a bit like most new jeans.",
+  ])("leaves everyday idioms Neutral: %s", (text) => {
+    expect(parsePrediction("record", neutral, text)).toMatchObject({ label: "Neutral" });
+  });
+  it.each([
+    "I never received my order.",
+    "The app freezes on the payment screen.",
+    "The code didn't work.",
+    "The zipper was broken.",
+  ])("still flags real problems: %s", (text) => {
+    expect(parsePrediction("record", neutral, text)).toMatchObject({ label: "Negative" });
+  });
 });
 
 describe("analysis worker lifecycle", () => {

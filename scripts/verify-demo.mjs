@@ -36,7 +36,7 @@ async function verify(width) {
     assert.equal((await (await page.request.get(new URL("/manifest.webmanifest", base).href)).json()).name, "Soochana");
     assert.doesNotMatch(await page.locator("body").innerText(), /voiceloop/i);
     await capture("dashboard-empty");
-    await page.getByRole("link", { name: "Try Demo Dataset" }).click();
+    await page.getByRole("link", { name: "Upload Feedback" }).click();
     const demoAsset = "**/demo/soochana-demo.csv";
     await page.route(demoAsset, (route) => route.fulfill({ status: 503 }), { times: 1 });
     await button("Try Demo Dataset").click();
