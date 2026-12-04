@@ -28,7 +28,8 @@ export function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number | nul
   return Math.max(-1, Math.min(1, dot / normA / normB));
 }
 
-export function similarityMatrix(embeddings: readonly Embedding[]) {
+// onProgress receives the share of pairs compared so far, from 0 to 1.
+export function similarityMatrix(embeddings: readonly Embedding[], onProgress?: (fraction: number) => void) {
   const ordered = [...embeddings].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   const ids = ordered.map(({ id }) => id);
   if (new Set(ids).size !== ids.length) throw new Error("Duplicate embedding IDs.");
@@ -47,7 +48,11 @@ export function similarityMatrix(embeddings: readonly Embedding[]) {
     return norm;
   });
   const scores = ordered.map(() => new Float64Array(ordered.length));
+  const pairs = ordered.length * (ordered.length - 1) / 2;
+  let compared = 0;
   for (let i = 0; i < ordered.length; i++) {
+    if (onProgress && pairs > 0 && i % 50 === 0) onProgress(compared / pairs);
+    compared += ordered.length - i - 1;
     scores[i][i] = 1;
     const a = vectors[i];
     for (let j = i + 1; j < ordered.length; j++) {
@@ -168,4 +173,34 @@ export function cluster({ ids, scores }: ReturnType<typeof similarityMatrix>, th
   }
   groups.sort((a, b) => b.feedbackIds.length - a.feedbackIds.length || (a.id < b.id ? -1 : 1));
   return { groups, ungrouped, algorithm: method, threshold };
+}
+
+export type GroupingResult = ReturnType<typeof cluster>;
+export type GroupingRequest = { run: number } & (
+  | { type: "compare"; embeddings: Embedding[]; threshold: number; method: Method }
+  | { type: "group"; threshold: number; method: Method }
+);
+export type GroupingEvent = { run: number } & (
+  | { type: "progress"; stage: "compare" | "group"; fraction?: number }
+  | { type: "result"; result: GroupingResult }
+  | { type: "error" }
+);
+
+// Runs inside grouping.worker.ts. It keeps the last similarity matrix, so a cutoff change only regroups.
+export function createGroupingHandler(send: (event: GroupingEvent) => void) {
+  let matrix: ReturnType<typeof similarityMatrix> | null = null;
+  return (request: GroupingRequest) => {
+    const { run } = request;
+    try {
+      if (request.type === "compare") {
+        matrix = null;
+        matrix = similarityMatrix(request.embeddings, (fraction) => send({ run, type: "progress", stage: "compare", fraction }));
+      }
+      if (!matrix) throw new Error("No similarity matrix.");
+      send({ run, type: "progress", stage: "group" });
+      send({ run, type: "result", result: cluster(matrix, request.threshold, request.method) });
+    } catch {
+      send({ run, type: "error" });
+    }
+  };
 }

@@ -2,9 +2,9 @@ import { act, fireEvent, render, renderHook, screen, within } from "@testing-lib
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedbackSession, useFeedbackSession } from "@/features/feedback/session";
 import type { FeedbackRecord } from "@/features/feedback/validation";
-import { cluster, cosine, similarityMatrix } from "@/features/issues/clustering";
+import { cluster, cosine, createGroupingHandler, similarityMatrix, type GroupingEvent, type GroupingRequest } from "@/features/issues/clustering";
 import { IssueExplorer } from "@/features/issues/issue-explorer";
-import { DIMENSIONS, validEmbedding, type Event, type Request } from "@/features/issues/protocol";
+import { DIMENSIONS, IN_PAGE_GROUPING_LIMIT, validEmbedding, type Event, type Request } from "@/features/issues/protocol";
 
 function vector(x: number, y = 0) {
   const result = new Float32Array(DIMENSIONS);
@@ -183,6 +183,59 @@ it("announces processing and displays evidence, cutoff recalculation, filters an
   fireEvent.change(screen.getByLabelText("Cosine similarity cutoff"), { target: { value: "0.9" } });
   expect(screen.getByText("Unassigned Feedback (3)")).toBeVisible();
   expect(FakeWorker.instances).toHaveLength(1);
+});
+
+describe("background grouping", () => {
+  const angle = (id: string, radians: number) => ({ id, vector: vector(Math.cos(radians), Math.sin(radians)) });
+
+  it("matches in-page grouping, reports progress, and regroups without comparing again", () => {
+    const sample = Array.from({ length: 120 }, (_, index) => angle(String(index).padStart(3, "0"), (index % 6) + index * 1e-3));
+    const events: GroupingEvent[] = [];
+    const handle = createGroupingHandler((event) => events.push(event));
+    handle({ run: 1, type: "compare", embeddings: sample, threshold: 0.9, method: "average-link-v1" });
+    const fractions = events.flatMap((event) => event.type === "progress" && event.stage === "compare" ? [event.fraction!] : []);
+    expect(fractions[0]).toBe(0);
+    expect(fractions).toEqual([...fractions].sort((a, b) => a - b));
+    expect(events.at(-1)).toEqual({ run: 1, type: "result", result: cluster(similarityMatrix(sample), 0.9, "average-link-v1") });
+    events.length = 0;
+    handle({ run: 2, type: "group", threshold: 0.5, method: "complete-link-v1" });
+    expect(events).toEqual([{ run: 2, type: "progress", stage: "group" }, { run: 2, type: "result", result: cluster(similarityMatrix(sample), 0.5, "complete-link-v1") }]);
+    events.length = 0;
+    createGroupingHandler((event) => events.push(event))({ run: 3, type: "group", threshold: 0.5, method: "average-link-v1" });
+    expect(events).toEqual([{ run: 3, type: "error" }]);
+  });
+
+  it("groups large samples in a worker and keeps earlier groups visible while a new cutoff regroups", () => {
+    const count = IN_PAGE_GROUPING_LIMIT + 1;
+    const many: FeedbackRecord[] = Array.from({ length: count }, (_, index) => ({ ...records[0], id: String(index).padStart(3, "0"), originalRow: index + 2 }));
+    const { result } = renderHook(useFeedbackSession, { wrapper: FeedbackSession });
+    act(() => result.current.setDataset({ ...dataset, records: many }));
+    act(() => result.current.issues.start(many, count));
+    const embedder = FakeWorker.instances[0];
+    for (const { id } of many) embedder.emit({ type: "result", id, vector: vector(Math.cos(Number(id) % 3 * 2), Math.sin(Number(id) % 3 * 2)) });
+    embedder.emit({ type: "done" });
+    expect(FakeWorker.instances).toHaveLength(2);
+    const grouper = FakeWorker.instances[1] as unknown as { postMessage: ReturnType<typeof vi.fn<(request: GroupingRequest) => void>>; onmessage: ((event: MessageEvent<GroupingEvent>) => void) | null };
+    expect(result.current.issues.result).toBeNull();
+    expect(result.current.issues.grouping).toEqual({ phase: "compare", fraction: 0 });
+    const handle = createGroupingHandler((data) => act(() => grouper.onmessage?.({ data } as MessageEvent<GroupingEvent>)));
+    const request = grouper.postMessage.mock.lastCall![0];
+    expect(request).toMatchObject({ type: "compare", threshold: 0.45, method: "average-link-v1" });
+    handle(request);
+    expect(result.current.issues.grouping).toBeNull();
+    expect(result.current.issues.result?.groups).toHaveLength(3);
+    act(() => result.current.issues.setThreshold(0.9));
+    expect(grouper.postMessage.mock.lastCall![0]).toMatchObject({ type: "group", threshold: 0.9 });
+    expect(result.current.issues.grouping).toEqual({ phase: "group" });
+    expect(result.current.issues.result?.threshold).toBe(0.45);
+    handle(grouper.postMessage.mock.lastCall![0]);
+    expect(result.current.issues.result?.threshold).toBe(0.9);
+    act(() => result.current.issues.setThreshold(0.5));
+    act(() => grouper.onmessage?.({ data: { run: grouper.postMessage.mock.lastCall![0].run, type: "error" } } as MessageEvent<GroupingEvent>));
+    expect(result.current.issues.grouping).toEqual({ phase: "error" });
+    act(() => result.current.setDataset(null));
+    expect(FakeWorker.instances[1].terminate).toHaveBeenCalled();
+  });
 });
 
 describe("alternative linking methods", () => {
