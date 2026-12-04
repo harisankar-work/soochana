@@ -1,26 +1,31 @@
 @import "tailwindcss";
 
 /*
-  Soochana follows Apple-style restraint: the system font, neutral greys, one calm
-  blue for actions, light translucent chrome, and instant press feedback.
-  Colour is reserved for meaning: the accent marks what you can act on, and
-  sentiment has its own three muted tones so charts read without a legend.
+  Colour, chosen with colour theory for a calm, trustworthy feedback tool.
+  - 90% neutrals: cool greys at a low chroma (hue 240) so data, not chrome, carries the page.
+  - One accent, deep teal-blue (OKLCH 0.50 0.09 220): blue signals trust and clarity; the shift
+    toward teal makes it read as "insight" rather than stock SaaS blue. It marks only what you can act on.
+  - Sentiment is built around that hue: Negative sits near its complement (warm rose-red, hue 22)
+    so problems stand out against the accent; Positive is an analogous green (hue 165) so it sits
+    calmly beside it; Neutral is the page's own grey. Each pair also differs in lightness, so the
+    three stay distinguishable for colour-blind readers, and labels always accompany colour.
+  - Text colours meet WCAG AA on white and on the page background; chart colours meet 3:1.
 */
 :root {
   color-scheme: light;
-  --canvas: #f5f5f7;
+  --canvas: #f4f7f9;
   --surface: #fff;
-  --ink: #1d1d1f;
-  --muted: #6e6e73;
-  --border: #e3e3e8;
-  --field: #c7c7cc;
-  --accent: #2f5f98;
-  --accent-deep: #244b79;
-  --tint: #eef2f7;
-  --chrome: rgb(245 245 247 / .78);
-  --negative: #b4584f;
-  --neutral: #9a9aa1;
-  --positive: #4f8a78;
+  --ink: #141c21;
+  --muted: #616a71;
+  --border: #dfe3e6;
+  --field: #b8bfc4;
+  --accent: #046f87;
+  --accent-deep: #005a70;
+  --tint: #e7f4f9;
+  --chrome: rgb(244 247 249 / .78);
+  --negative: #b05454;
+  --neutral: #8a9298;
+  --positive: #4f9a7c;
   --shadow: 0 0 0 1px rgb(0 0 0 / .06);
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --display: system-ui, -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, sans-serif;
@@ -37,7 +42,7 @@ body {
 
 h1, h2, h3 { text-wrap: balance; }
 small, .text-xs, .text-sm { letter-spacing: .005em; }
-:focus-visible { outline: 3px solid rgb(47 95 152 / .45); outline-offset: 2px; }
+:focus-visible { outline: 3px solid rgb(4 111 135 / .45); outline-offset: 2px; }
 .skip-link {
   position: absolute;
   z-index: 30;
@@ -65,7 +70,7 @@ small, .text-xs, .text-sm { letter-spacing: .005em; }
 .nav-list { @apply -mx-1 flex gap-0.5 overflow-x-auto lg:mx-0 lg:grid lg:overflow-visible; scrollbar-width: none; }
 .nav-link {
   @apply flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm leading-snug font-medium whitespace-nowrap;
-  color: #3a3a3c;
+  color: #2c353b;
   transition: transform 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
 .nav-link svg { flex-shrink: 0; color: var(--muted); }
@@ -110,12 +115,12 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .sorter-quotes li {
   @apply truncate rounded-lg px-3 py-2 text-[.8125rem];
   background: var(--surface);
-  color: #3a3a3c;
+  color: #2c353b;
   box-shadow: inset 3px 0 0 var(--tone, var(--neutral));
 }
 .sorter-quotes [data-tone="Negative"] { --tone: var(--negative); }
 .sorter-lines { @apply hidden h-full w-full sm:block; overflow: visible; }
-.sorter-lines path { fill: none; stroke: #c7c7cc; stroke-width: 1.25; vector-effect: non-scaling-stroke; }
+.sorter-lines path { fill: none; stroke: var(--field); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
 .sorter-issues li { @apply grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3 rounded-xl px-3 py-3; background: var(--surface); box-shadow: var(--shadow); }
 .sorter-issues strong { font: 700 1.5rem/1 var(--display); letter-spacing: -.02em; color: var(--accent); text-align: right; }
 .sorter-issues span { @apply text-sm leading-snug font-semibold; }
@@ -165,8 +170,8 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
   .sidebar { background: var(--canvas); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
-  :root { --muted: #48484d; --border: #8e8e93; --field: #6e6e73; }
-  .sidebar { background: var(--canvas); backdrop-filter: none; box-shadow: 0 0 0 1px #6e6e73; }
+  :root { --muted: #454e54; --border: #8a9298; --field: #616a71; }
+  .sidebar { background: var(--canvas); backdrop-filter: none; box-shadow: 0 0 0 1px #616a71; }
 }
 
 .section { @apply mt-6; }
@@ -270,8 +275,8 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .analytics-trend-bar { @apply relative block w-5 rounded-t; background: var(--accent); }
 .analytics-source-table { min-width: 29rem; }
 .trend-badge { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold; background: var(--tint); }
-.trend-rising { background: #fde2dc; color: #8a1f0d; }
-.trend-falling { background: #dcefe4; color: #1d5a3a; }
+.trend-rising { background: #f8e6e5; color: #8c3a3b; }
+.trend-falling { background: #e3f1eb; color: #2f6b53; }
 .trend-detail p { @apply flex flex-wrap items-center gap-2; }
 .trend-history-row { @apply mt-1 flex items-end gap-3; }
 .trend-history { @apply flex h-8 items-end gap-1; }
