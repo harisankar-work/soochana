@@ -1,4 +1,5 @@
 import type { Row } from "../analytics/calculations";
+import { issueTrend, type TrendContext } from "../issues/trends";
 import { isAssessment, needsReassessment, type Assessment, type Candidate } from "./candidates";
 
 export const factors = ["frequency", "severity", "impact", "confidence"] as const;
@@ -28,7 +29,7 @@ export function score(candidate: Candidate, count: number, weights: Weights) {
   return { values, contributions, total };
 }
 
-export function evidenceFor(candidate: Candidate, rows: Map<string, Row>, latestDatasetDate: string | null, earliestDatasetDate: string | null) {
+export function evidenceFor(candidate: Candidate, rows: Map<string, Row>, trendScope: TrendContext | null) {
   const evidence = [...new Set(candidate.evidenceIds)].flatMap((id) => {
     const row = rows.get(id);
     return row ? [row] : [];
@@ -37,16 +38,7 @@ export function evidenceFor(candidate: Candidate, rows: Map<string, Row>, latest
   const negative = classified.filter((row) => row.sentiment === "Negative").length;
   const rated = evidence.flatMap((row) => row.rating === null ? [] : [row.rating]);
   const dates = evidence.flatMap((row) => row.date ? [row.date] : []).sort();
-  const day = 86_400_000;
-  const anchor = latestDatasetDate ? Date.parse(latestDatasetDate) : NaN;
-  const datedEnough = earliestDatasetDate && Number.isFinite(anchor) && anchor - Date.parse(earliestDatasetDate) >= 55 * day;
-  const recent = dates.filter((date) => anchor - Date.parse(date) < 28 * day).length;
-  const previous = dates.filter((date) => {
-    const age = anchor - Date.parse(date);
-    return age >= 28 * day && age < 56 * day;
-  }).length;
-  const trend = datedEnough && recent + previous >= 4 && recent > 0 && previous > 0
-    ? { recent, previous, anchor: latestDatasetDate } : null;
+  const trend = issueTrend(evidence.map((row) => row.date), trendScope);
   return {
     evidence, missing: new Set(candidate.evidenceIds).size - evidence.length,
     classified: classified.length, negative, negativeShare: classified.length ? negative / classified.length : null,

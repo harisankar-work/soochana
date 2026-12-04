@@ -2,6 +2,7 @@ import { JiraDraft } from "./exports";
 import { useEffect, useRef, useState } from "react";
 import { percent, ReviewTable } from "../analytics/charts";
 import { needsReassessment, snapshotIsStale, type Candidate, type Grouping } from "./candidates";
+import { TrendDetail } from "../issues/trend-view";
 import { factorLabels, factors, frequencyBenchmark, suggestAssessments, type evidenceFor, type rank, type Weights } from "./scoring";
 import { explainScore } from "./ticket-export";
 
@@ -51,7 +52,7 @@ export function PriorityDetail({ entry, grouping, imported, scored, weights, edi
       <div><dt>Latest feedback date</dt><dd><strong>{observed.latest ?? "Unavailable"}</strong><span>{observed.dated} dated reviews</span></dd></div>
     </dl>
     <details className="import-note more-info"><summary>About feedback share</summary><p>Feedback share uses the full imported dataset. The supporting reviews may omit other relevant feedback.</p></details>
-    <p>{observed.trend ? `Dated review trend: ${observed.trend.recent} in the 28 days ending ${observed.trend.anchor} vs ${observed.trend.previous} in the preceding 28 days.` : "Trend unavailable. It requires a 56-day dataset span and at least four dated supporting reviews across both periods, with evidence in each."}</p>
+    <TrendDetail trend={observed.trend} />
     {observed.missing > 0 && <p className="import-error" role="alert">{observed.missing} saved review references are unavailable. Correct the evidence before scoring.</p>}
     <ReviewTable rows={observed.evidence} page={page} onPage={setPage} />
     {needsReassessment(candidate) && <p role="status">Evidence changed. Reassess the issue and save your judgments to restore its score.</p>}

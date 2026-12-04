@@ -37,7 +37,7 @@ export function CandidateEditor({ draft, rows, sources, update, save, close }: {
   const acknowledge = needsReassessment(draft) || (draft.assessedVersion !== undefined && evidenceChanged);
   const error = validateCandidate(draft, available);
   const lookup = useMemo(() => new Map(rows.map((row) => [row.record.id, row])), [rows]);
-  const suggested = suggestAssessments(evidenceFor(draft, lookup, null, null));
+  const suggested = suggestAssessments(evidenceFor(draft, lookup, null));
   const fillable = (["severity", "confidence"] as const).filter((field) => draft[field] == null && suggested[field] !== null);
 
   function change<Key extends keyof Candidate>(key: Key, value: Candidate[Key]) {

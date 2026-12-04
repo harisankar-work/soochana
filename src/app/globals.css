@@ -277,6 +277,14 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .analytics-trend-count { @apply absolute bottom-full left-1/2 -translate-x-1/2 tabular-nums; }
 .analytics-trend-bar { @apply relative block w-5 rounded-t; background: var(--accent); }
 .analytics-source-table { min-width: 29rem; }
+.trend-badge { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold; background: var(--tint); }
+.trend-rising { background: #fde2dc; color: #8a1f0d; }
+.trend-falling { background: #dcefe4; color: #1d5a3a; }
+.trend-detail p { @apply flex flex-wrap items-center gap-2; }
+.trend-history-row { @apply mt-1 flex items-end gap-3; }
+.trend-history { @apply flex h-8 items-end gap-1; }
+.trend-history li { @apply flex h-full w-4 items-end; }
+.trend-history-bar { @apply block w-full rounded-t; background: var(--accent); }
 
 .priority-workspace h3, .priority-fields legend { @apply font-bold; }
 .priority-fields label, label.priority-fields { @apply block min-w-0 text-sm font-bold; }
@@ -291,7 +299,8 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .priority-picker input[type="checkbox"] { @apply size-5 shrink-0; accent-color: var(--accent); }
 .priority-confirm { @apply grid gap-2 rounded-lg border p-3; border-color: var(--border); background: var(--canvas); }
 .priority-title-button { @apply min-h-11 text-left font-bold underline underline-offset-4; color: var(--accent); overflow-wrap: anywhere; }
-.priority-queue { min-width: 64rem; table-layout: auto; }
+.priority-queue { min-width: 72rem; table-layout: auto; }
+.priority-queue th:nth-child(5) { width: 11rem; }
 .priority-queue th:nth-child(2), .priority-comparison th:first-child { width: 23%; }
 .priority-comparison { min-width: 48rem; }
 .priority-breakdown { min-width: 28rem; }
