@@ -74,11 +74,6 @@ try {
   const retry = performance.now();
   await button("Rerun live analysis").click();
   await complete(100, retry, "retry after cancellation");
-  if (await button("Explore broader suggestions").count()) await button("Explore broader suggestions").click();
-  else {
-    await page.getByText("Advanced grouping settings", { exact: true }).click();
-    await page.getByLabel("Grouping method").selectOption("average-link-v1");
-  }
   const management = page.getByRole("region", { name: "Manage issues" });
   const available = management.getByRole("group", { name: "Available issues" });
   const options = available.getByRole("checkbox");

@@ -6,7 +6,7 @@ import { factorLabels, factors, frequencyBenchmark, type evidenceFor, type rank,
 
 type QueueEntry = { candidate: Candidate; observed: ReturnType<typeof evidenceFor> };
 
-export const groupingName = (method: string) => method === "complete-link-v1" ? "Complete-link" : "Average-link (exploratory)";
+export const groupingName = (method: string) => method === "complete-link-v1" ? "Complete-link (stricter)" : "Average-link";
 
 export function PriorityDetail({ entry, grouping, imported, scored, weights, edit, reconcile, remove, locked }: {
   entry: QueueEntry; grouping: Grouping | null; imported: number;

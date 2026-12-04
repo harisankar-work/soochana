@@ -26,7 +26,7 @@ function SentimentResults({ predictions, records }: { predictions: Prediction[];
   const [reviewOnly, setReviewOnly] = useState(false);
   const [threshold, setThreshold] = useState(60);
   const [page, setPage] = useState(1);
-  const source = new Map(records.slice(0, MAX_ANALYSIS_COUNT).map((record) => [record.id, record]));
+  const source = new Map(records.map((record) => [record.id, record]));
   const results = predictions.flatMap((prediction) => {
     const record = source.get(prediction.feedbackId);
     if (!record || (filter && prediction.label !== filter) || (reviewOnly && prediction.confidence >= threshold / 100)) return [];
@@ -67,7 +67,7 @@ function SentimentResults({ predictions, records }: { predictions: Prediction[];
             <tbody>{results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ prediction, record }) => (
               <tr key={record.id}>
                 <td><CellText text={record.text} originalText={record.originalText} /></td>
-                <td className="font-bold">{prediction.label}</td>
+                <td><span className="font-bold">{prediction.label}</span>{prediction.rule && <div className="import-note">Problem phrase “{prediction.rule.phrase}” · model said {prediction.rule.modelLabel}</div>}</td>
                 <td>{(prediction.confidence * 100).toFixed(1)}%{prediction.confidence < threshold / 100 && <div className="import-note">Review</div>}</td>
                 <td>{record.source ?? "—"}</td><td>{record.rating ?? "—"}</td><td>{record.originalRow}</td>
               </tr>
@@ -101,7 +101,7 @@ export function SentimentPanel() {
             aria-describedby="sentiment-scope" onChange={(event) => setCount(event.target.value)} />
         </label>
       </div>
-      <p id="sentiment-scope" className="import-note">Select 1–{maximum} of {dataset.records.length} imported records. Analysis starts at the first accepted CSV row.</p>
+      <p id="sentiment-scope" className="import-note">Select 1–{maximum} of {dataset.records.length} imported records. Analysis starts at the first accepted CSV row. Large files can take several minutes. Progress is shown below and you can cancel at any time.</p>
       <div className="import-actions">
         <button className="import-button import-primary" disabled={demoMode === "prepared" || busy || issues.busy || !valid} onClick={() => start(dataset.records, selected)}>{analysis.phase === "idle" ? "Analyse Sentiment" : "Re-run analysis"}</button>
         {busy && <button className="import-button" onClick={cancel}>Cancel analysis</button>}
@@ -132,6 +132,7 @@ export function SentimentPanel() {
           )}
         </>
       )}
+      <p className="import-note">When the model says Neutral but the review contains a problem phrase, such as “charged my card twice” or “hasn’t arrived”, the review is labelled Negative and the phrase is shown. Reviews that say the problem was fixed are left as the model labelled them.</p>
       <p className="import-note">The model was trained on English tweets. Product feedback, sarcasm, negation, mixed or very short reviews, and other languages can produce misleading results. Long text may be truncated for inference. The original review remains available.</p>
     </section>
   );

@@ -81,7 +81,7 @@ Run the app and open **Feedback Analysis → Browse CSV**. Verify that Feedback 
 
 ## Milestone 3
 
-After confirming a dataset in **Feedback Analysis**, choose a scope and select **Analyse Sentiment**. The default is the first 100 accepted records in CSV order, or the whole dataset when it has fewer. The panel shows progress, failures, unanalysed records, sentiment totals for the analysed subset, and searchable review-level predictions. The configurable confidence threshold flags results for manual inspection. Confidence is the model's assigned score. Empirical accuracy is measured separately.
+After confirming a dataset in **Feedback Analysis**, choose a scope and select **Analyse Sentiment**. The default is every accepted record (up to the 10,000-row import limit), in CSV order. A problem-phrase rule relabels Neutral complaints such as “charged my card twice” as Negative and shows the matched phrase ([Milestone 12](evaluation/reports/milestone-12-trust-fixes.md)). The panel shows progress, failures, unanalysed records, sentiment totals for the analysed subset, and searchable review-level predictions. The configurable confidence threshold flags results for manual inspection. Confidence is the model's assigned score. Empirical accuracy is measured separately.
 
 ### Model and browser privacy
 
@@ -105,7 +105,7 @@ To reproduce, build and start with `npm run build` and `npm start`. Run `SOOCHAN
 
 ## Milestone 4
 
-Import and confirm a CSV in **Feedback Analysis**, then open **Issue Explorer** and select **Discover Feedback Groups**. Discovery uses the first 100 accepted CSV records by default, with a smaller selectable scope. Click **View evidence** to inspect original review text, source, date, rating, CSV row, available sentiment prediction, and cosine similarity to the representative review. Search or filter groups and open **Ungrouped feedback** to inspect singletons.
+Import and confirm a CSV in **Feedback Analysis**, then open **Issue Explorer** and select **Discover Feedback Groups**. Discovery uses up to the first 2,000 accepted CSV records, with a smaller selectable scope. Since [Milestone 12](evaluation/reports/milestone-12-trust-fixes.md) the demo and CSV imports share one default, average-link at 0.45. Click **View evidence** to inspect original review text, source, date, rating, CSV row, available sentiment prediction, and cosine similarity to the representative review. Search or filter groups and open **Ungrouped feedback** to inspect singletons.
 
 ### Model and privacy
 
@@ -133,7 +133,7 @@ Real Chromium inference and the issue workflow were verified with checksum-match
 
 ## Milestone 4.1
 
-The Milestone 4 baseline above remains historical. The production default is still **complete-link at 0.75**. The Issue Explorer now identifies the active method and cutoff, offers **average-link (exploratory)** in Advanced grouping settings, and flags groups with both Positive and Negative predictions for manual review. The warning uses available sentiment only and leaves cluster membership unchanged. Evidence still traces to the original CSV rows. Switching methods or thresholds reuses the current matrix, and replacement or removal resets those settings.
+The Milestone 4 baseline above remains historical. At Milestone 4.1 the production default was still **complete-link at 0.75**; Milestone 12 changed it to average-link at 0.45. The Issue Explorer now identifies the active method and cutoff, offers **average-link (exploratory)** in Advanced grouping settings, and flags groups with both Positive and Negative predictions for manual review. The warning uses available sentiment only and leaves cluster membership unchanged. Evidence still traces to the original CSV rows. Switching methods or thresholds reuses the current matrix, and replacement or removal resets those settings.
 
 ### Why recall was low
 
@@ -241,6 +241,10 @@ Use **Send to Prioritization** to open the existing issue, then create a local J
 - [Functional audit](docs/qa/milestone-11-workflow.md)
 
 Run `npm run qa:marketplace` and `npm run qa:product` against a local production build using `SOOCHANA_URL` and `SOOCHANA_CHROMIUM`. The first compares the prepared demo with real live inference and exercises reset. The second covers editing, scoring, exports, isolation, and 25/50/100-review workloads. Use a Chromium certificate store that validates HTTPS for the actual model hosts.
+
+## Milestone 12 trust fixes
+
+Sentiment relabels Neutral reviews that contain a problem phrase as Negative, and shows the phrase. On the demo, two-star reviews labelled Neutral fell from 18 of 40 to 2 (in-sample); benchmark-100 accuracy moved from 0.62 to 0.63. The demo and CSV imports now share average-link at 0.45; on the frozen holdout this gives F1 0.446 where the old import default grouped nothing. Sentiment covers every imported row and discovery up to 2,000 rows. See the [report](evaluation/reports/milestone-12-trust-fixes.md).
 
 ## Local setup
 

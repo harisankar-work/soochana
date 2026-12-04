@@ -202,7 +202,7 @@ it("shows real references from worker results, retains stale evidence, reconcile
   click("Edit issue and assessments");
   expect(screen.getByText(/CSV row 2 · App/)).toBeVisible();
   click("Save issue");
-  expect(screen.getByText(/Cutoff 0.75 · 2 of 3 imported/)).toBeVisible();
+  expect(screen.getByText(/Cutoff 0.45 · 2 of 3 imported/)).toBeVisible();
   click("Analyse test sentiment");
   const sentiment = WorkerBoundary.latest;
   const sentimentRun = sentiment.postMessage.mock.calls[0][0].run;
@@ -214,7 +214,7 @@ it("shows real references from worker results, retains stale evidence, reconcile
   click("Review grouping snapshot");
   change("Current group", JSON.stringify(["a", "b"]));
   click("Review selected group");
-  expect(screen.getByText(/Cutoff 0.75 · 2 of 3 imported/)).toBeVisible();
+  expect(screen.getByText(/Cutoff 0.45 · 2 of 3 imported/)).toBeVisible();
   click("Save issue");
   expect(screen.getByText(/Cutoff 0.80 · 2 of 3 imported/)).toBeVisible();
   expect(screen.queryByText(/Grouping snapshot may be stale/)).toBeNull();

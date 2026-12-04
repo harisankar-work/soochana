@@ -46,6 +46,17 @@ describe("model score validation", () => {
   ])("rejects invalid or incomplete probability output", (values) => {
     expect(parsePrediction("record", values)).toBeNull();
   });
+  it("labels Neutral complaints with a problem phrase Negative and keeps the model's view", () => {
+    expect(parsePrediction("record", neutral, "The payment page timed out and charged my card twice.")).toMatchObject({
+      label: "Negative", confidence: 0.12, rule: { phrase: "charged my card twice", modelLabel: "Neutral" },
+    });
+    expect(parsePrediction("record", neutral, "The refund hasn’t reached my card after ten days.")).toMatchObject({ label: "Negative" });
+    expect(parsePrediction("record", neutral, "My order arrived at 7 PM.")).toMatchObject({ label: "Neutral" });
+    expect(parsePrediction("record", neutral, "Support spotted the duplicate charge and fixed it.")).toMatchObject({ label: "Neutral" });
+    expect(parsePrediction("record", positive, "It crashed once but the update is great.")).toMatchObject({ label: "Positive" });
+    expect(parsePrediction("record", neutral, "Charged my card twice.")?.rule).toBeDefined();
+    expect(parsePrediction("record", neutral)?.rule).toBeUndefined();
+  });
 });
 
 describe("analysis worker lifecycle", () => {

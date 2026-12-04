@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cluster, cosine, similarityMatrix } from "./clustering";
 import type { FeedbackRecord } from "../feedback/validation";
-import { DEFAULT_THRESHOLD, LIMIT, validEmbedding, type Embedding, type Event, type Request } from "./protocol";
+import { COMPLETE_LINK_THRESHOLD, DEFAULT_METHOD, DEFAULT_THRESHOLD, LIMIT, validEmbedding, type Embedding, type Event, type Request } from "./protocol";
 
 type Analysis = {
   phase: "idle" | "preparing" | "download" | "initialize" | "embed" | "complete" | "cancelled" | "error";
@@ -15,7 +15,8 @@ type Analysis = {
 };
 
 type GroupingMode = "complete-link-v1" | "average-link-v1";
-export const groupingDefaults = { "complete-link-v1": DEFAULT_THRESHOLD, "average-link-v1": 0.45 } as const;
+// Demo and CSV imports share one default: average-link at 0.45.
+export const groupingDefaults = { "complete-link-v1": COMPLETE_LINK_THRESHOLD, "average-link-v1": DEFAULT_THRESHOLD } as const;
 
 const idle: Analysis = { phase: "idle", selected: 0, failed: 0, embeddings: [], analysedIds: [] };
 
@@ -27,9 +28,8 @@ function observe(worker: Worker, message: (event: MessageEvent<Event>) => void, 
 
 export function useIssues() {
   const [analysis, setAnalysis] = useState(idle);
-  const [method, setMethod] = useState<GroupingMode>("complete-link-v1");
-  const [threshold, updateThreshold] = useState(DEFAULT_THRESHOLD);
-  const [allowBroaderSuggestions, setAllowBroaderSuggestions] = useState(false);
+  const [method, setMethod] = useState<GroupingMode>(DEFAULT_METHOD);
+  const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
   const current = useRef<Worker | null>(null);
   const sequence = useRef(0);
   const active = useRef(false);
@@ -59,7 +59,7 @@ export function useIssues() {
     source.current = null;
     cache.current.clear();
     setAnalysis(idle);
-    configureGrouping("complete-link-v1");
+    configureGrouping(DEFAULT_METHOD);
   }
 
   function seed(records: FeedbackRecord[], embeddings: Embedding[], next: GroupingMode) {
@@ -73,8 +73,7 @@ export function useIssues() {
 
   function configureGrouping(next: GroupingMode) {
     setMethod(next);
-    updateThreshold(groupingDefaults[next]);
-    setAllowBroaderSuggestions(false);
+    setThreshold(groupingDefaults[next]);
   }
 
   function cancel() {
@@ -83,10 +82,8 @@ export function useIssues() {
     setAnalysis((previous) => ({ ...previous, phase: "cancelled", progress: undefined }));
   }
 
-  function start(records: FeedbackRecord[], count: number, automatic = false) {
+  function start(records: FeedbackRecord[], count: number) {
     if (active.current || !Number.isInteger(count) || count < 1 || count > Math.min(LIMIT, records.length)) return;
-    if (!automatic && usedBroaderSuggestions) configureGrouping("average-link-v1");
-    setAllowBroaderSuggestions(automatic);
     if (records !== source.current) {
       source.current = records;
       cache.current.clear();
@@ -150,19 +147,8 @@ export function useIssues() {
   const busy = ["preparing", "download", "initialize", "embed"].includes(analysis.phase);
   const vectors = busy ? null : analysis.embeddings;
   const matrix = useMemo(() => vectors?.length ? similarityMatrix(vectors) : null, [vectors]);
-  const strictResult = useMemo(() => matrix ? cluster(matrix, threshold, method) : null, [matrix, threshold, method]);
-  const broaderResult = useMemo(() => matrix && allowBroaderSuggestions && analysis.phase === "complete" &&
-    method === "complete-link-v1" && threshold === DEFAULT_THRESHOLD && strictResult?.groups.length === 0
-      ? cluster(matrix, groupingDefaults["average-link-v1"], "average-link-v1") : null,
-    [matrix, allowBroaderSuggestions, analysis.phase, method, threshold, strictResult]);
-  const usedBroaderSuggestions = Boolean(broaderResult?.groups.length);
-  const result = usedBroaderSuggestions ? broaderResult : strictResult;
+  const result = useMemo(() => matrix ? cluster(matrix, threshold, method) : null, [matrix, threshold, method]);
 
-  function setThreshold(next: number) {
-    if (usedBroaderSuggestions) setMethod("average-link-v1");
-    setAllowBroaderSuggestions(false);
-    updateThreshold(next);
-  }
   function matchAssignments(rowIds: string[], candidates: { id: string; evidenceIds: string[] }[]) {
     const byId = cache.current;
     const evidence = candidates.flatMap(({ id: issueId, evidenceIds }) =>
@@ -182,6 +168,5 @@ export function useIssues() {
     });
   }
 
-  return { analysis, matchAssignments, method: usedBroaderSuggestions ? "average-link-v1" as const : method,
-    usedBroaderSuggestions, configureGrouping, threshold: usedBroaderSuggestions ? groupingDefaults["average-link-v1"] : threshold, setThreshold, start, seed, cancel, reset, result, busy, releaseIdleWorker };
+  return { analysis, matchAssignments, method, configureGrouping, threshold, setThreshold, start, seed, cancel, reset, result, busy, releaseIdleWorker };
 }

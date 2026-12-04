@@ -49,7 +49,7 @@ export function FeedbackSession({ children }: { children: ReactNode }) {
     if (next?.marketplace) issues.configureGrouping(marketplaceMethod);
     if (confirm && autoDiscovery && next?.records.length) {
       if (next.marketplace) startMarketplace(next.records);
-      else issues.start(next.records, Math.min(LIMIT, next.records.length), true);
+      else issues.start(next.records, Math.min(LIMIT, next.records.length));
     }
   }
   async function loadPreparedDemo() {
