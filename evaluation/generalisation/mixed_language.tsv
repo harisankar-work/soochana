@@ -1,0 +1,41 @@
+id	language	sentiment	topic	text
+ML-01	Hinglish	Negative	delivery-late	Order 5 din late aaya, aur tracking pe koi update nahi tha.
+ML-02	Hinglish	Negative	delivery-late	Delivery boy ne bola aaj aayega, teen din ho gaye abhi tak nahi aaya.
+ML-03	Hinglish	Negative	refund	Return pickup ho gaya par paisa abhi tak account mein nahi aaya.
+ML-04	Hinglish	Negative	refund	Refund ka status 2 hafte se processing dikha raha hai, bahut bekaar service.
+ML-05	Hinglish	Negative	app-crash	App khulte hi band ho jaata hai, update ke baad se.
+ML-06	Hinglish	Negative	app-crash	Payment page pe app hang ho jaata hai har baar.
+ML-07	Hinglish	Positive	praise	Bahut accha experience tha, product quality ekdum mast hai.
+ML-08	Hinglish	Positive	praise	Fast delivery and packing bhi badhiya thi. Thank you!
+ML-09	Hinglish	Neutral	feature-request	Hindi mein app ka option hota toh mummy bhi use kar paati.
+ML-10	Manglish	Negative	delivery-late	Order vannittu illa, one week aayi waiting aanu.
+ML-11	Manglish	Negative	refund	Cancel cheythu, pakshe cash ithuvare thirichu vannilla.
+ML-12	Manglish	Negative	app-crash	App open aakumbol thanne crash aavunnu, valare mosham.
+ML-13	Manglish	Positive	praise	Nalla service, delivery samayathu thanne vannu. Super!
+ML-14	Manglish	Negative	wrong-item	Njan order cheythathu blue shirt, vannathu red aanu.
+ML-15	Hindi	Negative	delivery-late	मेरा ऑर्डर अभी तक नहीं पहुंचा, एक हफ्ते से इंतज़ार कर रहा हूँ।
+ML-16	Hindi	Negative	refund	रिफंड अभी तक नहीं मिला, कस्टमर केयर भी जवाब नहीं देता।
+ML-17	Hindi	Positive	praise	बहुत बढ़िया सामान, समय पर डिलीवरी हुई।
+ML-18	Malayalam	Negative	delivery-late	എന്റെ ഓർഡർ ഇതുവരെ എത്തിയില്ല, ഒരാഴ്ചയായി കാത്തിരിക്കുന്നു.
+ML-19	Malayalam	Positive	praise	വളരെ നല്ല സർവീസ്, സാധനം നല്ല ക്വാളിറ്റി.
+ML-20	Spanish	Negative	delivery-late	El pedido llegó con una semana de retraso y nadie avisó.
+ML-21	Spanish	Negative	refund	Devolví el producto hace un mes y todavía no me han reembolsado.
+ML-22	Spanish	Negative	app-crash	La aplicación se cierra sola cada vez que intento pagar.
+ML-23	Spanish	Positive	praise	Excelente atención, el paquete llegó antes de lo previsto.
+ML-24	Spanish	Negative	wrong-item	Me enviaron la talla equivocada y el cambio cuesta dinero.
+ML-25	Spanish	Neutral	feature-request	Sería útil poder pagar con Bizum.
+ML-26	German	Negative	delivery-late	Die Lieferung ist seit zehn Tagen überfällig, keine Info vom Versand.
+ML-27	German	Negative	refund	Die Rückerstattung ist nach drei Wochen immer noch nicht da.
+ML-28	German	Negative	app-crash	Die App stürzt beim Öffnen des Warenkorbs ständig ab.
+ML-29	German	Positive	praise	Super schnelle Lieferung und sehr freundlicher Kundenservice.
+ML-30	German	Negative	wrong-item	Statt der bestellten Kopfhörer kam ein Ladekabel.
+ML-31	English	Negative	delivery-late	Parcel is a week late and the courier keeps rescheduling.
+ML-32	English	Negative	refund	Returned the jacket a month ago, still no refund.
+ML-33	English	Negative	app-crash	App crashes whenever I open my basket.
+ML-34	English	Positive	praise	Arrived early, well packed, great quality.
+ML-35	English	Negative	wrong-item	Ordered a black kettle, received a white toaster.
+ML-36	Tamil-English	Negative	delivery-late	Order innum varala, already 6 days aachu.
+ML-37	Tamil-English	Positive	praise	Product semma quality, delivery um fast ah irundhuchu.
+ML-38	French	Negative	refund	Toujours pas remboursé trois semaines après le retour.
+ML-39	French	Negative	app-crash	L'appli plante dès que j'ouvre mon panier.
+ML-40	French	Positive	praise	Livraison rapide et produit conforme, je recommande.
