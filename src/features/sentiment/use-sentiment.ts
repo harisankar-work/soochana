@@ -62,9 +62,9 @@ export function useSentiment() {
     if (active.current || !Number.isInteger(count) || count < 1 || count > Math.min(records.length, MAX_ANALYSIS_COUNT)) return;
     const run = ++sequence.current;
     active.current = true;
-    const inputs = records.slice(0, count).map(({ id, text }) => ({ id, text }));
+    const inputs = records.slice(0, count).map(({ id, text, rating }) => ({ id, text, rating }));
     const pending = new Set(inputs.map(({ id }) => id));
-    const texts = new Map(inputs.map(({ id, text }) => [id, text]));
+    const ratings = new Map(inputs.map(({ id, rating }) => [id, rating]));
     setAnalysis({ ...idle, phase: "preparing", selected: count });
 
     function fail(message: string) {
@@ -91,7 +91,7 @@ export function useSentiment() {
           case "row-error":
           case "result": {
             if (!pending.delete(data.id)) break;
-            const prediction = data.type === "result" ? parsePrediction(data.id, data.scores, texts.get(data.id)) : null;
+            const prediction = data.type === "result" ? parsePrediction(data.id, data.scores, { rating: ratings.get(data.id), problemMargin: data.problemMargin }) : null;
             setAnalysis((previous) => prediction
               ? { ...previous, predictions: [...previous.predictions, prediction] }
               : { ...previous, failed: previous.failed + 1 });

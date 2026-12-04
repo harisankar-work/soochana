@@ -8,7 +8,15 @@ export const LIMIT = 5_000;
 export const IN_PAGE_GROUPING_LIMIT = 250;
 // One grouping default for the demo and for CSV imports. Complete-link stays available as a stricter option.
 export const DEFAULT_METHOD = "average-link-v1" as const;
-export const DEFAULT_THRESHOLD = 0.45;
+// Plain-language average-link cutoffs. On seven labelled sets (README "Evaluation"), reviews and tickets did best
+// near 0.30 to 0.35, while short templated queries did best at 0.45, where 60 to 70% of reviews stayed ungrouped.
+// 0.40 was a dip on most sets, so it is not offered. No single cutoff is right for every dataset.
+export const GROUPING_PRESETS = [
+  { key: "broad", label: "Broad", threshold: 0.30, hint: "Groups the most feedback. Expect some groups that mix topics." },
+  { key: "balanced", label: "Balanced", threshold: 0.35, hint: "The default. A middle ground between coverage and clean groups." },
+  { key: "tight", label: "Tight", threshold: 0.45, hint: "Fewer, cleaner groups. Much more feedback is left ungrouped." },
+] as const;
+export const DEFAULT_THRESHOLD = 0.35;
 export const COMPLETE_LINK_THRESHOLD = 0.75;
 
 export type Embedding = { id: string; vector: Float32Array };
