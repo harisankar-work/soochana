@@ -15,12 +15,11 @@ const workflow = [
 export default function Dashboard() {
   return (
     <>
-      <PageHeader title="Dashboard" description="An overview of your customer feedback and product issues." />
-      <DashboardData empty={<>
+      <DashboardData header={<PageHeader title="Dashboard" description="An overview of your customer feedback and product issues." />} empty={<>
       <section className="hero" aria-labelledby="dashboard-intro">
         <div className="hero-content">
-          <h2 id="dashboard-intro">Turn customer feedback into clear product decisions.</h2>
-          <p>Find the recurring problems in reviews and support tickets, ranked and ready for Jira. Everything runs in your browser.</p>
+          <h1 id="dashboard-intro">Turn customer feedback into clear product decisions.</h1>
+          <p>Find the recurring problems in your reviews and tickets. Everything runs in your browser.</p>
           <div className="hero-actions">
             <Link href="/feedback" className="primary-link">Upload Feedback <ArrowUpRight aria-hidden="true" size={16} /></Link>
             <PreparedDemoButton label="See a finished example" className="hero-upload" />

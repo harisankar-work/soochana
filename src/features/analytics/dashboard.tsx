@@ -23,9 +23,9 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 type Session = ReturnType<typeof useFeedbackSession>;
 
-export function DashboardData({ empty }: { empty: ReactNode }) {
+export function DashboardData({ empty, header }: { empty: ReactNode; header?: ReactNode }) {
   const session = useFeedbackSession();
-  return session.dataset ? <Analytics key={session.datasetVersion} dataset={session.dataset} sentiment={session.sentiment} issues={session.issues} /> : empty;
+  return session.dataset ? <>{header}<Analytics key={session.datasetVersion} dataset={session.dataset} sentiment={session.sentiment} issues={session.issues} /></> : empty;
 }
 
 function Analytics({ dataset, sentiment, issues }: { dataset: NonNullable<Session["dataset"]>; sentiment: Session["sentiment"]; issues: Session["issues"] }) {
