@@ -43,7 +43,9 @@ describe("CSV parsing", () => {
   it("enforces file limits without rejecting an exact 5 MiB file", () => {
     expect(() => validateFile({ name: "file.csv", size: MAX_FILE_BYTES + 1 })).toThrow(/5 MiB/);
     expect(() => validateFile({ name: "file.CSV", size: MAX_FILE_BYTES })).not.toThrow();
-    expect(() => validateFile({ name: "file.txt", size: 5 })).toThrow(/extension/);
+    expect(() => validateFile({ name: "file.txt", size: 5 })).not.toThrow();
+    expect(() => validateFile({ name: "file.pdf", size: 5 })).toThrow(/extension/);
+    expect(() => validateFile({ name: "file.xlsx", size: 5 })).toThrow(/save or download the sheet as CSV/);
     expect(() => validateFile({ name: "file.csv", size: 0 })).toThrow(/empty/);
   });
 
@@ -63,7 +65,7 @@ describe("CSV parsing", () => {
 describe("column mapping", () => {
   it("auto-detects unambiguous aliases regardless of case or word separator", () => {
     expect(suggestMapping(["Ticket description", "CREATED-AT", "channel", "Stars", "issue_type"])).toEqual({
-      text: 0, date: 1, source: 2, rating: 3, category: 4,
+      text: 0, title: null, date: 1, source: 2, rating: 3, category: 4,
     });
   });
 
@@ -144,7 +146,7 @@ it("bounds the number of mapping options for wide CSV files", () => {
 it("accepts all 96 portfolio demo reviews with their mapped metadata", () => {
   const csv = parseCsv(readFileSync("evaluation/datasets/historical-demo-96.csv", "utf8"));
   const mapping = suggestMapping(csv.headers);
-  expect(mapping).toEqual({ text: 0, date: 1, source: 2, rating: 3, category: 4 });
+  expect(mapping).toEqual({ text: 0, title: null, date: 1, source: 2, rating: 3, category: 4 });
   const report = validateRows(csv, mapping);
   expect(report.accepted).toHaveLength(96);
   expect(report.issues).toEqual([]);
@@ -155,7 +157,7 @@ it("accepts all 96 portfolio demo reviews with their mapped metadata", () => {
 describe("dates from real exports", () => {
   it("keeps the calendar date from ISO timestamps", async () => {
     const { parseDate } = await import("@/features/feedback/validation");
-    expect(["2026-08-03", "2026-08-03T14:20:00Z", "2026-08-03 14:20", "2026-08-03T14:20:00.123+05:30"].map(parseDate)).toEqual(Array(4).fill("2026-08-03"));
-    expect(["03/08/2026", "2026-02-30", "2026-08-03T", "0000-01-01"].map(parseDate)).toEqual([null, null, null, null]);
+    expect(["2026-08-03", "2026-08-03T14:20:00Z", "2026-08-03 14:20", "2026-08-03T14:20:00.123+05:30"].map((value) => parseDate(value))).toEqual(Array(4).fill("2026-08-03"));
+    expect(["03/08/2026", "2026-02-30", "2026-08-03T", "0000-01-01"].map((value) => parseDate(value))).toEqual([null, null, null, null]);
   });
 });

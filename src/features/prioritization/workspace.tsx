@@ -7,7 +7,7 @@ import { useFeedbackSession } from "../feedback/session";
 import { CandidateEditor } from "./candidate-editor";
 import { attachGroup, needsReassessment, newCandidate, statuses, type Candidate, type Grouping } from "./candidates";
 import { PreparedDemoButton } from "../demo/demo-controls";
-import { exportEvidence, exportIssues, exportTickets } from "./exports";
+import { exportEvidence, exportIssues, exportTickets, TeamSummary } from "./exports";
 import { PriorityDetail } from "./priority-detail";
 import { defaults, evidenceFor, factorLabels, factors, frequencyBenchmark, rank, sensitivity, validWeights, type Weights } from "./scoring";
 import { defaultWeightInputs } from "./use-prioritization";
@@ -157,6 +157,7 @@ function Workspace({ dataset, session }: { dataset: Session["dataset"]; session:
           <button className="import-button" onClick={() => exportTickets("tracker", outgoing, rows.length, valid ? weights : defaults)}>Download CSV for Linear, Asana, Notion or Trello</button>
           <button className="import-button" onClick={() => exportTickets("markdown", outgoing, rows.length, valid ? weights : defaults, dataset?.name)}>Download all as Markdown</button>
         </div>
+        <TeamSummary entries={scoredTickets.length ? outgoing : [...outgoing].sort((a, b) => b.observed.evidence.length - a.observed.evidence.length)} imported={rows.length} datasetName={dataset?.name} />
         <details className="import-note">
           <summary>How to import</summary>
           <ul className="list-disc pl-5">

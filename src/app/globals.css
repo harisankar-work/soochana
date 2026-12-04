@@ -117,6 +117,12 @@ main { @apply mx-auto w-full min-w-0 max-w-[77rem] px-4 pt-6 pb-10 sm:px-8 lg:px
 .file-info { overflow-wrap: anywhere; }
 .csv-drop { @apply grid justify-items-center gap-3 rounded-xl border border-dashed px-4 py-8 text-center; border-color: #80998b; background: var(--canvas); }
 .csv-drop .icon-tile { @apply size-11; }
+.import-sources { @apply mt-4 grid min-w-0 gap-4 md:grid-cols-2; }
+.import-sources form { @apply grid min-w-0 content-start gap-2; }
+.import-sources label { @apply block min-w-0 text-sm font-bold; }
+.import-sources textarea, .import-sources input { @apply mt-1 block min-h-11 w-full min-w-0 rounded-lg border px-3 py-2 font-medium; background: var(--surface); border-color: #a8b9ae; }
+.import-sources textarea { font-family: ui-monospace, monospace; font-size: 0.8125rem; }
+.import-sources .import-button { justify-self: start; }
 
 .import-actions { @apply flex flex-wrap items-center gap-2; }
 .import-button { @apply inline-flex min-h-11 max-w-full items-center justify-center rounded-lg border px-3 py-2 text-sm leading-snug font-bold; border-color: #a8b9ae; background: var(--surface); color: var(--ink); }

@@ -10,7 +10,8 @@ import { SentimentPanel } from "../sentiment/sentiment-panel";
 import { readCsv, type ParsedCsv } from "./csv";
 import { FeedbackPreview, QualityReport } from "./preview";
 import { useFeedbackSession } from "./session";
-import { fields, mappingError, suggestMapping, validateRows, type ColumnMapping, type ImportReport } from "./validation";
+import { fetchLinkedFile, pastedFile } from "./sources";
+import { detectExport, fields, mappingError, suggestMapping, validateRows, type ColumnMapping, type ImportReport } from "./validation";
 
 const steps = ["Upload", "Map Columns", "Review Quality", "Preview", "Confirm"] as const;
 type Step = (typeof steps)[number];
@@ -35,14 +36,46 @@ function UploadArea({ busy, onFile }: { busy: boolean; onFile: (files: FileList)
     }}>
       <span className="icon-tile"><FileUp aria-hidden="true" size={20} /></span>
       <p>Drop a CSV here or browse for a file.</p>
-      <p id="csv-limits" className="import-note">UTF-8 CSV · up to 5 MiB, 10,000 data rows and 200 columns</p>
-      <input ref={input} hidden type="file" accept=".csv,text/csv" aria-label="CSV file" onChange={(event) => {
+      <p id="csv-limits" className="import-note">CSV or tab-separated text · up to 5 MiB, 10,000 data rows and 200 columns</p>
+      <input ref={input} hidden type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" aria-label="CSV file" onChange={(event) => {
         if (event.target.files?.length) onFile(event.target.files);
         event.target.value = "";
       }} />
       <button type="button" className="import-button import-primary" aria-describedby="csv-limits" disabled={busy} onClick={() => input.current?.click()}>Browse CSV</button>
     </div>
   );
+}
+
+// For teams whose feedback already lives in a spreadsheet or a support tool's export.
+function OtherSources({ busy, onPaste, onLink }: { busy: boolean; onPaste: (text: string) => void; onLink: (link: string) => void }) {
+  const [pasted, setPasted] = useState("");
+  const [link, setLink] = useState("");
+  return (
+    <div className="import-sources">
+      <form onSubmit={(event) => { event.preventDefault(); onPaste(pasted); }}>
+        <label>Or paste rows from a spreadsheet
+          <textarea rows={4} value={pasted} onChange={(event) => setPasted(event.target.value)} aria-describedby="paste-help"
+            placeholder={"Feedback\tDate\tRating\nCheckout keeps failing\t2026-11-20\t2"} />
+        </label>
+        <p id="paste-help" className="import-note">Select the rows in Google Sheets, Excel, Airtable or a Notion table, including the header row, then copy and paste here.</p>
+        <button type="submit" className="import-button" disabled={busy || !pasted.trim()}>Use pasted rows</button>
+      </form>
+      <form onSubmit={(event) => { event.preventDefault(); onLink(link); }}>
+        <label>Or load a Google Sheets link
+          <input type="url" inputMode="url" value={link} onChange={(event) => setLink(event.target.value)} aria-describedby="link-help"
+            placeholder="https://docs.google.com/spreadsheets/d/…" />
+        </label>
+        <p id="link-help" className="import-note">Share the sheet as “Anyone with the link” and paste its address, or paste any https link to a CSV file. This browser fetches it directly. Soochana has no server that sees it.</p>
+        <button type="submit" className="import-button" disabled={busy || !link.trim()}>Load from link</button>
+      </form>
+    </div>
+  );
+}
+
+function ExportHint({ headers }: { headers: string[] }) {
+  const found = detectExport(headers);
+  if (!found) return null;
+  return <p className="import-note" role="status">This looks like a {found.name} export, so the columns below are pre-filled. Check them before continuing.{found.note ? ` ${found.note}` : ""}</p>;
 }
 
 export function ImportWorkflow() {
@@ -97,7 +130,7 @@ export function ImportWorkflow() {
       const info = { name: file.name, size: file.size };
       setSelected(info);
       const csv = await readCsv(file);
-      setDraft({ file: info, csv, mapping: suggestMapping(csv.headers), marketplace });
+      setDraft({ file: info, csv, mapping: suggestMapping(csv.headers, csv.rows), marketplace });
       goTo("Map Columns");
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Unable to read the CSV. Choose another file.");
@@ -140,7 +173,7 @@ export function ImportWorkflow() {
 
   function confirmImport() {
     if (!draft || !report?.accepted.length) return;
-    const mapping = suggestMapping(draft.csv.headers);
+    const mapping = suggestMapping(draft.csv.headers, draft.csv.rows);
     const marketplace = draft.marketplace && report.accepted.length === marketplaceSize &&
       fields.every(({ key }) => draft.mapping[key] === mapping[key]) ? true : undefined;
     try {
@@ -157,7 +190,7 @@ export function ImportWorkflow() {
 
   return (
     <div className="feedback-import">
-      <p className="import-privacy">CSV files are processed in this browser, with no upload to a server. Refreshing or closing the page clears the imported dataset.</p>
+      <p className="import-privacy">Files, pasted rows and linked sheets are processed in this browser, with no upload to a server. Refreshing or closing the page clears the imported dataset.</p>
       <p className="import-note" role="status">{notice}</p>
       {mode !== "Import" && dataset ? (
         <section className="panel import-panel" aria-labelledby="import-stage">
@@ -216,6 +249,7 @@ export function ImportWorkflow() {
             {step === "Upload" && (
               <>
                 <UploadArea busy={busy} onFile={selectFile} />
+                <OtherSources busy={busy} onPaste={(text) => void loadFile(() => pastedFile(text))} onLink={(link) => void loadFile(() => fetchLinkedFile(link))} />
                 <div className="import-actions">
                   <button type="button" className="import-button" disabled={busy} aria-describedby="demo-description" onClick={selectDemo}>Try Demo Dataset</button>
                   {!dataset && <PreparedDemoButton />}
@@ -226,7 +260,8 @@ export function ImportWorkflow() {
             )}
             {step === "Map Columns" && draft && (
               <form onSubmit={(event) => { event.preventDefault(); reviewMapping(); }}>
-                <p>Match the detected headers to feedback fields. Only feedback text is required.</p>
+                <ExportHint headers={draft.csv.headers} />
+                <p>Match the detected headers to feedback fields. Only feedback text is required. A title or subject is joined to the feedback text.</p>
                 <div className="mapping-fields">
                   {fields.map(({ key, label }) => (
                     <label key={key}>{label} <span className="import-note">({key === "text" ? "required" : "optional"})</span>
