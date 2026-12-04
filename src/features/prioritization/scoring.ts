@@ -1,5 +1,5 @@
 import type { Row } from "../analytics/calculations";
-import { isAssessment, needsReassessment, type Candidate } from "./candidates";
+import { isAssessment, needsReassessment, type Assessment, type Candidate } from "./candidates";
 
 export const factors = ["frequency", "severity", "impact", "confidence"] as const;
 export type Factor = (typeof factors)[number];
@@ -66,4 +66,29 @@ export function rank(candidates: { candidate: Candidate; count: number; missing:
 export function sensitivity(current: NonNullable<ReturnType<typeof score>>, baseline: NonNullable<ReturnType<typeof score>>) {
   const changes = factors.map((factor) => ({ factor, delta: current.contributions[factor] - baseline.contributions[factor] }));
   return changes.reduce((largest, change) => Math.abs(change.delta) > Math.abs(largest.delta) ? change : largest);
+}
+
+// Suggested starting assessments from data already in the import. Severity follows negative sentiment and low ratings,
+// evidence confidence follows how many reviews support the issue. Business impact, urgency and effort need knowledge
+// the feedback doesn't contain, so they are never suggested. The reviewer accepts or changes every value.
+export type SuggestedAssessments = { severity: Assessment | null; confidence: Assessment | null; reasons: string[] };
+
+export function suggestAssessments(observed: Pick<ReturnType<typeof evidenceFor>, "evidence" | "negative" | "classified" | "negativeShare" | "averageRating" | "rated">): SuggestedAssessments {
+  const signals = [
+    ...(observed.negativeShare !== null ? [observed.negativeShare] : []),
+    ...(observed.averageRating !== null ? [(5 - observed.averageRating) / 4] : []),
+  ];
+  const badness = signals.length ? signals.reduce((sum, value) => sum + value, 0) / signals.length : null;
+  const severity = badness === null ? null : (Math.min(5, Math.max(1, 1 + Math.round(badness * 4))) as Assessment);
+  const count = observed.evidence.length;
+  const confidence = count ? (count >= 20 ? 5 : count >= 10 ? 4 : count >= 5 ? 3 : 2) as Assessment : null;
+  const reasons = [
+    severity === null ? "Severity: no sentiment or ratings to suggest from." : `Severity ${severity}: ${[
+      observed.negativeShare !== null ? `${Math.round(observed.negativeShare * 100)}% negative sentiment (${observed.negative} of ${observed.classified})` : null,
+      observed.averageRating !== null ? `average rating ${observed.averageRating.toFixed(1)} of 5 (${observed.rated} rated)` : null,
+    ].filter(Boolean).join(", ")}.`,
+    ...(confidence === null ? [] : [`Evidence confidence ${confidence}: ${count} supporting reviews (2–4 → 2, 5–9 → 3, 10–19 → 4, 20+ → 5).`]),
+    "Business impact: not suggested. It depends on revenue, customers and strategy that the feedback doesn't show.",
+  ];
+  return { severity, confidence, reasons };
 }

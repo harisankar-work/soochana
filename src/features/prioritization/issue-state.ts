@@ -1,6 +1,7 @@
 import { attachGroup, newCandidate, validateCandidate, type Candidate, type Grouping } from "./candidates";
 import { LIMIT } from "../issues/protocol";
 import type { FeedbackRecord } from "../feedback/validation";
+import { keyphraseTitles, snippetTitle } from "../issues/titles";
 
 export type Organization = { saved: Candidate[]; dismissed: string[]; excluded: string[]; released: string[] };
 export const emptyOrganization: Organization = { saved: [], dismissed: [], excluded: [], released: [] };
@@ -8,9 +9,10 @@ export const emptyOrganization: Organization = { saved: [], dismissed: [], exclu
 export function suggestions(grouping: Grouping | null, records: FeedbackRecord[]) {
   if (!grouping) return [];
   const lookup = new Map(records.slice(0, LIMIT).map((record) => [record.id, record]));
-  return grouping.groups.map((group) => attachGroup({
+  const titles = keyphraseTitles(grouping.groups.map(({ feedbackIds }) => feedbackIds.flatMap((id) => lookup.get(id)?.text ?? [])));
+  return grouping.groups.map((group, index) => attachGroup({
     ...newCandidate(`suggestion-${group.id}`),
-    title: lookup.get(group.representativeId)?.text.slice(0, 100).trim() || "Suggested issue",
+    title: titles[index] || snippetTitle(lookup.get(group.representativeId)?.text ?? "") || "Suggested issue",
     review: "AI suggested",
   }, group, grouping));
 }

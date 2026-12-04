@@ -2,7 +2,7 @@ import { JiraDraft } from "./exports";
 import { useEffect, useRef, useState } from "react";
 import { percent, ReviewTable } from "../analytics/charts";
 import { needsReassessment, snapshotIsStale, type Candidate, type Grouping } from "./candidates";
-import { factorLabels, factors, frequencyBenchmark, type evidenceFor, type rank, type Weights } from "./scoring";
+import { factorLabels, factors, frequencyBenchmark, suggestAssessments, type evidenceFor, type rank, type Weights } from "./scoring";
 import { explainScore } from "./ticket-export";
 
 type QueueEntry = { candidate: Candidate; observed: ReturnType<typeof evidenceFor> };
@@ -58,6 +58,10 @@ export function PriorityDetail({ entry, grouping, imported, scored, weights, edi
     <h3>Human assessments</h3>
     {candidate.illustrative && <p className="import-note">These are illustrative demo assessments and review decisions.</p>}
     <p>Severity {candidate.severity ?? "unassessed"} · Business impact {candidate.impact ?? "unassessed"} · Evidence confidence {candidate.confidence ?? "unassessed"}</p>
+    {(candidate.severity == null || candidate.confidence == null) && observed.evidence.length > 0 && (() => {
+      const suggested = suggestAssessments(observed);
+      return <p className="import-note">Suggested from the data: severity {suggested.severity ?? "unavailable"}, evidence confidence {suggested.confidence ?? "unavailable"}. Business impact is yours to judge. Open the editor to use or change these suggestions.</p>;
+    })()}
     {candidate.notes && <p className="priority-text"><strong>Reviewer rationale</strong> · {candidate.notes}</p>}
     <p>Urgency {candidate.urgency ?? "unassessed"} · Effort {candidate.effort ?? "unassessed"}</p>
     <h3>Score explanation</h3>
