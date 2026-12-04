@@ -31,11 +31,11 @@ describe("application shell", () => {
 });
 
 describe("dashboard", () => {
-  it("shows sample reviews being sorted into issues", () => {
+  it("keeps the homepage to a headline, one line and two actions", () => {
     render(<FeedbackSession><Dashboard /></FeedbackSession>);
-    const sorter = within(screen.getByRole("figure", { name: /100 reviews grouped into issues/i }));
-    expect(sorter.getByText("Card payments fail during checkout")).toBeVisible();
-    expect(sorter.getAllByRole("listitem").length).toBeGreaterThan(3);
+    expect(screen.getByRole("heading", { level: 1, name: /clear product decisions/i })).toBeVisible();
+    expect(screen.queryByRole("figure")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "See a finished example" })).toBeVisible();
   });
 
   it("links to feedback and outlines the workspace workflow", () => {

@@ -164,10 +164,10 @@ small, .text-xs, .text-sm { letter-spacing: .005em; }
 }
 .skip-link:focus { transform: none; }
 
-/* Shell: the sidebar (a top bar on phones) is a floating Liquid Glass pane; content scrolls beneath it */
+/* Shell: the sidebar is a floating Liquid Glass pane; on phones it is a flush glass bar, so nothing shows above it */
 .app-shell { @apply grid min-h-dvh grid-cols-[minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)]; }
 .sidebar {
-  @apply sticky top-2 z-20 mx-2 mt-2 rounded-[1.25rem] px-3 py-2 lg:top-3 lg:m-3 lg:h-[calc(100dvh-1.5rem)] lg:rounded-[1.5rem] lg:px-3 lg:py-6;
+  @apply sticky top-0 z-20 px-3 pt-1 pb-1.5 lg:top-3 lg:m-3 lg:h-[calc(100dvh-1.5rem)] lg:rounded-[1.5rem] lg:px-3 lg:py-6;
   background: var(--glass);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
@@ -191,9 +191,12 @@ small, .text-xs, .text-sm { letter-spacing: .005em; }
 .theme-toggle:active { transform: scale(.97); background: var(--press); }
 .brand { @apply mb-1 inline-flex min-h-11 items-center gap-2.5 px-2 lg:mb-6; font: 650 1.0625rem/1 var(--display); letter-spacing: -.01em; }
 .brand-mark { @apply grid size-7 place-items-center rounded-[.45rem]; background: var(--ink); color: var(--canvas); }
-.nav-list { @apply -mx-1 flex gap-0.5 overflow-x-auto lg:mx-0 lg:grid lg:overflow-visible; scrollbar-width: none; }
+/* Phones: four equal tabs with short labels, like a tab bar; wider screens: a list with full labels */
+.nav-list { @apply grid grid-cols-4 gap-1 lg:grid-cols-1 lg:gap-0.5; }
+.nav-label-short { @apply lg:hidden; }
+.nav-label { @apply hidden lg:inline; }
 .nav-link {
-  @apply flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm leading-snug font-medium whitespace-nowrap;
+  @apply flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[.6875rem] leading-tight font-medium whitespace-nowrap lg:min-h-10 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:py-2 lg:text-sm lg:leading-snug;
   color: var(--ink-soft);
   transition: transform 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
@@ -217,10 +220,9 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .demo-banner .import-actions { @apply sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:justify-end; }
 .demo-banner progress { @apply w-full; accent-color: var(--accent); }
 
-/* Home hero: one light surface; the memorable part is reviews sorting into issues */
-.hero { @apply grid gap-12 pt-2 sm:pt-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:gap-14 lg:pt-10; }
-.hero-content { @apply self-center; }
-.hero h1 { font: 700 clamp(2.25rem, 4vw, 3.25rem)/1.04 var(--display); letter-spacing: -.03em; }
+/* Home hero: a headline, one line and two actions, nothing else */
+.hero { @apply pt-6 sm:pt-12 lg:pt-20; }
+.hero h1 { @apply max-w-[16ch]; font: 700 clamp(2.5rem, 6vw, 4rem)/1.02 var(--display); letter-spacing: -.035em; }
 .hero p { @apply mt-4 max-w-[30rem] text-[1.0625rem]; color: var(--muted); }
 .hero-actions { @apply mt-7 flex flex-wrap items-center gap-x-5 gap-y-3; }
 .primary-link {
@@ -233,32 +235,6 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .hero-upload { @apply inline-flex min-h-11 cursor-pointer items-center text-[.9375rem] font-semibold; color: var(--accent); transition: transform 120ms var(--ease-out); }
 .hero-upload:active { transform: scale(.97); }
 .hero .priority-confirm { @apply mt-3; }
-
-.sorter { @apply relative grid min-w-0 grid-cols-1 gap-4 self-center sm:grid-cols-[minmax(0,1.45fr)_3.5rem_minmax(0,1fr)] sm:gap-0; }
-.sorter-quotes, .sorter-issues { @apply grid min-w-0; grid-auto-rows: 1fr; }
-.sorter-quotes li { margin-block: 3px; align-content: center; }
-.sorter-issues li { margin-block: 7px; }
-.sorter-quotes li {
-  @apply truncate rounded-lg px-3 py-2 text-[.8125rem];
-  background: var(--surface);
-  color: var(--ink-soft);
-  box-shadow: inset 3px 0 0 var(--tone, var(--neutral));
-}
-.sorter-quotes [data-tone="Negative"] { --tone: var(--negative); }
-.sorter-lines { @apply hidden h-full w-full sm:block; overflow: visible; }
-.sorter-lines path { fill: none; stroke: var(--field); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
-.sorter-issues li { @apply grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3 rounded-xl px-3 py-3; background: var(--surface); box-shadow: var(--shadow); }
-.sorter-issues strong { font: 700 1.5rem/1 var(--display); letter-spacing: -.02em; color: var(--accent); text-align: right; }
-.sorter-issues span { @apply text-sm leading-snug font-semibold; }
-.sorter figcaption { @apply text-xs sm:col-span-3 sm:mt-4; color: var(--muted); }
-
-@media (prefers-reduced-motion: no-preference) {
-  .sorter-quotes li { animation: sorter-in .3s calc(var(--i) * 50ms) both var(--ease-out); }
-  .sorter-lines path { animation: sorter-fade .3s calc(.3s + var(--i) * 40ms) both var(--ease-out); }
-  .sorter-issues li { animation: sorter-in .3s calc(.55s + var(--i) * 60ms) both var(--ease-out); }
-}
-@keyframes sorter-in { from { opacity: 0; transform: translateX(-4px); } }
-@keyframes sorter-fade { from { opacity: 0; } }
 
 /* Home workflow: a real sequence, so it is numbered */
 .workflow { @apply mt-20 border-t pt-8; border-color: var(--border); }
