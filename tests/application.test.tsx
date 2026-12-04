@@ -31,19 +31,18 @@ describe("application shell", () => {
 });
 
 describe("dashboard", () => {
-  it("shows an empty state for every metric", () => {
+  it("shows sample reviews being sorted into issues", () => {
     render(<FeedbackSession><Dashboard /></FeedbackSession>);
-    for (const label of ["Total Feedback", "Sentiment Breakdown", "Identified Issues", "Priority Issues"]) {
-      const card = screen.getByRole("heading", { name: label }).closest("li");
-      expect(card).toHaveTextContent("No data yet");
-    }
+    const sorter = within(screen.getByRole("figure", { name: /100 reviews grouped into issues/i }));
+    expect(sorter.getByText("Card payments fail during checkout")).toBeVisible();
+    expect(sorter.getAllByRole("listitem").length).toBeGreaterThan(3);
   });
 
   it("links to feedback and outlines the workspace workflow", () => {
     render(<FeedbackSession><Dashboard /></FeedbackSession>);
     expect(screen.getByRole("link", { name: "Upload Feedback" })).toHaveAttribute("href", "/feedback");
     const workflow = within(screen.getByRole("region", { name: "Feedback workflow" }));
-    expect(workflow.getAllByRole("listitem").map((step) => step.textContent)).toEqual([
+    expect(workflow.getAllByRole("heading", { level: 3 }).map((step) => step.textContent)).toEqual([
       "Upload Feedback", "Analyse Sentiment", "Discover Issues", "Prioritize Actions",
     ]);
     expect(workflow.getByText(/Import feedback, analyse sentiment, discover themes, and prioritize investigations/i)).toBeVisible();

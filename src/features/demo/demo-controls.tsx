@@ -47,7 +47,7 @@ export function DemoStatus() {
     phase === "analyse" || phase === "embed" ? completed + remaining.failed : undefined;
   const status = phase === "download" ? "Downloading model" : phase === "initialize" ? "Initializing model" :
     phase === "analyse" || phase === "embed" ? `${completed + remaining.failed} of ${remaining.selected} attempted` : "Preparing analysis";
-  return <section className="panel import-panel mb-4" aria-labelledby="demo-mode-title">
+  return <section className="demo-banner" aria-labelledby="demo-mode-title">
     <h2 id="demo-mode-title">{demoMode === "prepared" ? "Prepared synthetic demo" : "Live synthetic demo"}</h2>
     <p>{demoMode === "prepared" ? "This workspace uses precomputed output from the pinned models. Sample business assessments and review decisions are illustrative." :
       "Sentiment and issue discovery run in this browser. Sample business assessments and review decisions are illustrative."}</p>

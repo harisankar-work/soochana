@@ -11,7 +11,7 @@ export function BarChart({ title, buckets, choose, selected, denominator }: Char
   const maximum = Math.max(1, ...buckets.map(({ rows }) => rows.length));
   return <ul className="analytics-bars" aria-label={title}>
     {buckets.map((bucket) => (
-      <li key={bucket.key}>
+      <li key={bucket.key} data-tone={bucket.key}>
         <button type="button" className="analytics-bar-button" aria-pressed={selected === bucket.key} disabled={!bucket.rows.length} onClick={() => choose(bucket)}>
           <span>{bucket.label}</span>{" "}
           <strong>{bucket.rows.length}{denominator ? ` · ${percent(bucket.rows.length, denominator)}` : ""}</strong>

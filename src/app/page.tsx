@@ -1,22 +1,15 @@
-import { ArrowRight, ArrowUpRight, Compass, Inbox, MessageCircle, MessagesSquare, Target, Upload } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { PreparedDemoButton } from "@/features/demo/demo-controls";
 import { DashboardData } from "@/features/analytics/dashboard";
 import { PageHeader } from "@/components/layout/app-shell";
-import { EmptyState } from "@/components/ui/empty-state";
-
-const metrics = [
-  { label: "Total Feedback", icon: MessagesSquare },
-  { label: "Sentiment Breakdown", icon: MessageCircle },
-  { label: "Identified Issues", icon: Compass },
-  { label: "Priority Issues", icon: Target },
-];
+import { SignalSorter } from "@/components/home/signal-sorter";
 
 const workflow = [
-  { label: "Upload Feedback", icon: Upload },
-  { label: "Analyse Sentiment", icon: MessageCircle },
-  { label: "Discover Issues", icon: Compass },
-  { label: "Prioritize Actions", icon: Target },
+  { label: "Upload Feedback", detail: <>A CSV, pasted spreadsheet rows or a shared Google Sheets link. One column of feedback text is enough. <a href="/demo/soochana-demo.csv" download>Download a sample CSV</a> to see the format.</> },
+  { label: "Analyse Sentiment", detail: "A model in this tab marks each review negative, neutral or positive. Star ratings take priority when you have them." },
+  { label: "Discover Issues", detail: "Similar reviews are grouped into recurring problems. You rename, merge and confirm them." },
+  { label: "Prioritize Actions", detail: "Score each issue on frequency, severity and impact, then export tickets for Jira, Linear or Slack." },
 ];
 
 export default function Dashboard() {
@@ -32,43 +25,22 @@ export default function Dashboard() {
             <Link href="/feedback" className="primary-link">Upload Feedback <ArrowUpRight aria-hidden="true" size={16} /></Link>
             <PreparedDemoButton label="See a finished example" className="hero-upload" />
           </div>
-          <p className="import-note">Your CSV needs one column of feedback text. Rating, date, source and category columns are optional and add charts and trends. Columns named review, feedback, comment, rating, date or created are matched automatically. <a className="underline" href="/demo/soochana-demo.csv" download>Download a sample CSV</a> to see the format.</p>
         </div>
-        <div className="hero-art" aria-hidden="true" />
+        <SignalSorter />
       </section>
 
-      <section className="section" aria-labelledby="overview">
-        <h2 id="overview">Feedback overview</h2>
-        <ul className="metric-grid">
-          {metrics.map(({ label, icon: Icon }) => (
-            <li className="panel metric" key={label}>
-              <span className="icon-tile"><Icon aria-hidden="true" size={18} /></span>
-              <h3>{label}</h3>
-              <p>No data yet</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="section panel workflow" aria-labelledby="workflow">
+      <section className="workflow" aria-labelledby="workflow">
         <h2 id="workflow">Feedback workflow</h2>
         <p>Import feedback, analyse sentiment, discover themes, and prioritize investigations.</p>
         <ol className="workflow-list">
-          {workflow.map(({ label, icon: Icon }, index) => (
+          {workflow.map(({ label, detail }) => (
             <li key={label}>
-              <Icon aria-hidden="true" size={18} />
-              <span>{label}</span>
-              {index < workflow.length - 1 && <ArrowRight className="step-arrow" aria-hidden="true" size={15} />}
+              <h3>{label}</h3>
+              <p>{detail}</p>
             </li>
           ))}
         </ol>
       </section>
-
-      <div className="section">
-        <EmptyState icon={Inbox} title="No feedback to analyse yet">
-          <p>Import a CSV of reviews or support tickets to preview your feedback.</p>
-        </EmptyState>
-      </div>
       </>} />
     </>
   );
