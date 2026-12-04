@@ -7,9 +7,9 @@ import { useFeedbackSession } from "../feedback/session";
 import { CandidateEditor } from "./candidate-editor";
 import { attachGroup, needsReassessment, newCandidate, statuses, type Candidate, type Grouping } from "./candidates";
 import { PreparedDemoButton } from "../demo/demo-controls";
-import { exportEvidence, exportIssues } from "./exports";
+import { exportEvidence, exportIssues, exportTickets } from "./exports";
 import { PriorityDetail } from "./priority-detail";
-import { defaults, evidenceFor, factorLabels, factors, rank, sensitivity, validWeights, type Weights } from "./scoring";
+import { defaults, evidenceFor, factorLabels, factors, frequencyBenchmark, rank, sensitivity, validWeights, type Weights } from "./scoring";
 import { defaultWeightInputs } from "./use-prioritization";
 
 type Session = ReturnType<typeof useFeedbackSession>;
@@ -110,6 +110,11 @@ function Workspace({ dataset, session }: { dataset: Session["dataset"]; session:
       sort === "severity" || sort === "impact" || sort === "urgency" || sort === "effort" ? (b.candidate[sort] ?? -1) - (a.candidate[sort] ?? -1) : 0;
     return difference || priority || (a.candidate.id < b.candidate.id ? -1 : 1);
   });
+  const tickets = [...entries].sort((a, b) => (ranked.get(a.candidate.id)?.rank ?? Infinity) - (ranked.get(b.candidate.id)?.rank ?? Infinity))
+    .map((entry) => ({ ...entry, result: ranked.get(entry.candidate.id)?.result, rank: ranked.get(entry.candidate.id)?.rank }));
+  // Scored issues are the ones a PM has judged, so they are what goes to a tracker. With none scored, everything goes.
+  const scoredTickets = tickets.filter((entry) => entry.result);
+  const outgoing = scoredTickets.length ? scoredTickets : tickets;
   const open = openId ? entryMap.get(openId) : undefined;
   const distinctEvidence = new Set(entries.flatMap(({ observed }) => observed.evidence.map(({ record }) => record.id))).size;
   const chosenGroup = grouping?.groups.find((group) => group.id === groupId);
@@ -143,11 +148,30 @@ function Workspace({ dataset, session }: { dataset: Session["dataset"]; session:
       <p className="import-note">Saved issues, drafts, and weights stay in this browser session and clear on refresh, tab close, or dataset replacement. Export your work before leaving.</p>
       <div className="import-actions">
         <button className="import-button import-primary" disabled={locked} onClick={() => setDraft(newCandidate(crypto.randomUUID()))}>Add Manual Issue</button>
-        {entries.length > 0 && <>
-          <button className="import-button" onClick={() => exportIssues([...entries].sort((a, b) => (ranked.get(a.candidate.id)?.rank ?? Infinity) - (ranked.get(b.candidate.id)?.rank ?? Infinity)).map((entry) => ({ ...entry, score: ranked.get(entry.candidate.id)?.result.total })))}>Export prioritized issues as CSV</button>
-          <button className="import-button" onClick={() => exportEvidence(entries)}>Export issue evidence and assessments</button>
-        </>}
       </div>
+      {entries.length > 0 && <div className="priority-confirm" role="group" aria-labelledby="send-to-tools">
+        <h3 id="send-to-tools">Send issues to Jira or another tool</h3>
+        <p className="import-note">{scoredTickets.length ? `Exports the ${scoredTickets.length} scored ${scoredTickets.length === 1 ? "issue" : "issues"} in rank order. Score more issues to include them.` : `No issue is scored yet, so all ${tickets.length} issues are exported unranked.`} Each issue becomes a ticket with its review count, a plain-language score, a suggested priority and up to five customer quotes. Files are built in this browser. Nothing is uploaded.</p>
+        <div className="import-actions">
+          <button className="import-button import-primary" onClick={() => exportTickets("jira", outgoing, rows.length, valid ? weights : defaults)}>Download Jira import CSV</button>
+          <button className="import-button" onClick={() => exportTickets("tracker", outgoing, rows.length, valid ? weights : defaults)}>Download CSV for Linear, Asana, Notion or Trello</button>
+          <button className="import-button" onClick={() => exportTickets("markdown", outgoing, rows.length, valid ? weights : defaults, dataset?.name)}>Download all as Markdown</button>
+        </div>
+        <details className="import-note">
+          <summary>How to import</summary>
+          <ul className="list-disc pl-5">
+            <li><strong>Jira Cloud:</strong> Filters → Search work items → ••• → Import work items from CSV. Map Summary, Issue Type, Priority, Description and Labels. Non-admins can import up to 250 issues per file.</li>
+            <li><strong>Linear, Asana, monday.com, ClickUp:</strong> use the tool&apos;s CSV import and map Title and Description.</li>
+            <li><strong>Notion:</strong> Import → CSV creates a database, or paste the Markdown into a page.</li>
+            <li><strong>Trello:</strong> use a CSV import Power-Up, or paste one ticket&apos;s draft into a card.</li>
+          </ul>
+          <p>Priority is a suggestion from the score: 70 or more is High, 45 to 69 is Medium, below 45 is Low. Confirm it in your tool.</p>
+        </details>
+        <div className="import-actions">
+          <button className="import-button" onClick={() => exportIssues(tickets.map((entry) => ({ ...entry, score: entry.result?.total })))}>Export prioritized issues as CSV</button>
+          <button className="import-button" onClick={() => exportEvidence(entries)}>Export issue evidence and assessments</button>
+        </div>
+      </div>}
       {!grouping?.groups.length && <p className="import-note">Manual curation is available now. <Link className="underline" href="/issues">Explore automatic groups</Link> when you want model-assisted suggestions.</p>}
     </section>
 
@@ -169,6 +193,10 @@ function Workspace({ dataset, session }: { dataset: Session["dataset"]; session:
 
     <section className="panel import-panel" aria-labelledby="priority-weights">
       <h2 id="priority-weights">Priority weights</h2>
+      <details className="import-note">
+        <summary>How the priority score works</summary>
+        <p>Each issue gets up to 100 points from four factors. Frequency counts its supporting reviews: {frequencyBenchmark} or more earns full credit, half that earns half. Severity, business impact and evidence confidence are your 1 to 5 ratings, where 1 earns nothing and 5 earns full credit. The weights below set how much each factor counts. An issue is scored once all three ratings are set.</p>
+      </details>
       <p className="import-note">Weights must total 100%. They reflect investigation preferences. Manual and discovered evidence counts come from different selection processes, and the ranking can reflect selection bias. Use the candidate type filter to compare within one provenance.</p>
       <div className="preview-controls priority-fields">
         {factors.map((factor) => <label key={factor}>{factorLabels[factor]} weight (%)<input type="number" min="0" max="100" step="any" value={weightInputs[factor]}

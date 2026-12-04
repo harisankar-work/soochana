@@ -1,0 +1,124 @@
+// Turns ranked issues into tickets for Jira, Linear, Asana, Notion, Trello and similar tools.
+// Everything here is plain text built in the browser. Nothing is sent anywhere.
+import type { Row } from "../analytics/calculations";
+import type { Candidate } from "./candidates";
+import { factorLabels, factors, frequencyBenchmark, type evidenceFor, type score, type Weights } from "./scoring";
+
+type Observed = ReturnType<typeof evidenceFor>;
+type Result = NonNullable<ReturnType<typeof score>>;
+export type TicketEntry = { candidate: Candidate; observed: Observed; result?: Result; rank?: number };
+
+export const QUOTE_LIMIT = 5;
+const QUOTE_LENGTH = 280;
+
+// Score bands for a suggested ticket priority. The PM confirms the final priority in their tool.
+export function suggestedPriority(total: number | undefined) {
+  if (total === undefined) return "";
+  return total >= 70 ? "High" : total >= 45 ? "Medium" : "Low";
+}
+
+// One plain sentence a stakeholder can read without opening the formula.
+export function explainScore(result: Result, count: number, weights: Weights) {
+  const ordered = [...factors].sort((a, b) => result.contributions[b] - result.contributions[a]);
+  const parts = ordered.filter((factor) => weights[factor] > 0).map((factor) => `${factorLabels[factor].toLowerCase()} ${result.contributions[factor].toFixed(1)}`);
+  const frequency = count >= frequencyBenchmark ? `${count} reviews, which reaches the ${frequencyBenchmark}-review ceiling`
+    : `${count} of the ${frequencyBenchmark} reviews needed for full frequency credit`;
+  return `Scores ${result.total.toFixed(0)} of 100. Points by factor: ${parts.join(", ")}. Frequency is based on ${frequency}. ` +
+    "Severity, business impact and evidence confidence are the reviewer's 1 to 5 ratings.";
+}
+
+// The most telling quotes first: lowest rating, then Negative sentiment, then CSV order.
+export function topQuotes(evidence: Row[], limit = QUOTE_LIMIT) {
+  const rank = (row: Row) => (row.rating ?? 3) * 2 + (row.sentiment === "Negative" ? 0 : 1);
+  return [...evidence].sort((a, b) => rank(a) - rank(b) || a.record.originalRow - b.record.originalRow).slice(0, limit);
+}
+
+function quote(row: Row) {
+  const text = row.record.originalText.replace(/\s+/g, " ").trim();
+  const clipped = text.length > QUOTE_LENGTH ? `${text.slice(0, QUOTE_LENGTH - 1).trimEnd()}…` : text;
+  const meta = [row.rating !== null ? `${row.rating}★` : null, row.record.source, row.date, `CSV row ${row.record.originalRow}`].filter(Boolean).join(" · ");
+  return `"${clipped}" (${meta})`;
+}
+
+function share(count: number, total: number) {
+  return total ? `${Math.round((count / total) * 100)}%` : "unknown share";
+}
+
+export function labelsFor(candidate: Candidate, evidence: Row[]) {
+  const areas = [...new Set(evidence.flatMap(({ record }) => record.category ? [record.category] : []))];
+  const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return ["customer-feedback", "soochana", ...(candidate.origin ? ["ai-grouped"] : []), ...areas.map(slug).filter(Boolean)].slice(0, 6);
+}
+
+// Ticket body. The "- " bullets render as lists in Markdown and in Jira, and read cleanly as plain text.
+export function ticketBody({ candidate, observed, result }: TicketEntry, imported: number, weights: Weights, { markdown = true } = {}) {
+  const bold = (text: string) => markdown ? `**${text}**` : text;
+  const { evidence } = observed;
+  const lines = [
+    candidate.description.trim() || "Customers report this problem in the feedback below.",
+    "",
+    bold("Evidence"),
+    `- ${evidence.length} reviews (${share(evidence.length, imported)} of ${imported} imported)`,
+    ...(observed.classified ? [`- ${share(observed.negative, observed.classified)} negative sentiment (${observed.negative} of ${observed.classified} analysed)`] : []),
+    ...(observed.averageRating !== null ? [`- Average rating ${observed.averageRating.toFixed(1)} of 5 (${observed.rated} rated)`] : []),
+    ...(observed.trend ? [`- ${observed.trend.recent} reviews in the 28 days to ${observed.trend.anchor}, ${observed.trend.previous} in the 28 days before`] : []),
+    ...(observed.latest ? [`- Most recent review ${observed.latest}`] : []),
+    "",
+    bold("Priority"),
+    result ? `- ${explainScore(result, evidence.length, weights)}` : "- Not scored yet. Rate severity, business impact and evidence confidence in Soochana.",
+    ...(candidate.urgency ? [`- Urgency ${candidate.urgency} of 5`] : []),
+    ...(candidate.effort ? [`- Effort ${candidate.effort} of 5`] : []),
+    ...(candidate.notes.trim() ? [`- Reviewer notes: ${candidate.notes.trim()}`] : []),
+    "",
+    bold(`What customers said (${Math.min(QUOTE_LIMIT, evidence.length)} of ${evidence.length})`),
+    ...topQuotes(evidence).map((row) => `- ${quote(row)}`),
+    "",
+    bold("Acceptance criteria (draft, edit before use)"),
+    "- The customer scenario in the quotes above can be reproduced and is fixed.",
+    "- Follow-up feedback on this topic falls after release.",
+    "",
+    `Source: Soochana export${candidate.origin ? ". Grouped automatically, reviewed by a person before export" : ""}${candidate.illustrative ? ". Illustrative demo assessments" : ""}.`,
+  ];
+  return lines.join("\n");
+}
+
+export function ticketMarkdown(entry: TicketEntry, imported: number, weights: Weights, priority = suggestedPriority(entry.result?.total)) {
+  const heading = `## ${entry.candidate.title}`;
+  const meta = [entry.rank ? `Rank ${entry.rank}` : null, priority ? `Priority ${priority}` : null, `Labels: ${labelsFor(entry.candidate, entry.observed.evidence).join(", ")}`].filter(Boolean).join(" · ");
+  return `${heading}\n\n${meta}\n\n${ticketBody(entry, imported, weights)}`;
+}
+
+// The whole queue as one Markdown document, for Notion, Confluence, Linear docs or GitHub.
+export function queueMarkdown(entries: TicketEntry[], imported: number, weights: Weights, datasetName = "feedback") {
+  const scored = entries.filter((entry) => entry.result);
+  const header = [
+    `# Customer feedback issues from ${datasetName}`, "",
+    `${entries.length} issues, ${scored.length} scored, from ${imported} imported reviews.`, "",
+    "| Rank | Issue | Reviews | Score | Suggested priority |", "| --- | --- | --- | --- | --- |",
+    ...entries.map(({ candidate, observed, result, rank }) => `| ${rank ?? "—"} | ${candidate.title.replaceAll("|", "/")} | ${observed.evidence.length} | ${result ? result.total.toFixed(0) : "Unscored"} | ${suggestedPriority(result?.total) || "—"} |`),
+  ];
+  return [...header, "", ...entries.map((entry) => ticketMarkdown(entry, imported, weights))].join("\n\n").replace(/\n{3,}/g, "\n\n");
+}
+
+// Jira's CSV importer needs Summary. Multi-value fields such as Labels repeat the column once per value.
+export function jiraRows(entries: TicketEntry[], imported: number, weights: Weights) {
+  const width = Math.max(1, ...entries.map(({ candidate, observed }) => labelsFor(candidate, observed.evidence).length));
+  return [
+    ["Summary", "Issue Type", "Priority", "Description", ...Array(width).fill("Labels")],
+    ...entries.map((entry) => {
+      const labels = labelsFor(entry.candidate, entry.observed.evidence);
+      return [entry.candidate.title, "Task", suggestedPriority(entry.result?.total), ticketBody(entry, imported, weights, { markdown: false }),
+        ...labels, ...Array(width - labels.length).fill("")];
+    }),
+  ];
+}
+
+// Generic columns that Linear, Asana, Notion, monday.com, ClickUp and Trello CSV importers can map.
+export function trackerRows(entries: TicketEntry[], imported: number, weights: Weights) {
+  return [
+    ["Title", "Description", "Priority", "Labels", "Rank", "Score", "Reviews", "Share of feedback", "Status"],
+    ...entries.map((entry) => [entry.candidate.title, ticketBody(entry, imported, weights), suggestedPriority(entry.result?.total),
+      labelsFor(entry.candidate, entry.observed.evidence).join(", "), entry.rank ?? "", entry.result?.total.toFixed(1) ?? "",
+      entry.observed.evidence.length, share(entry.observed.evidence.length, imported), entry.candidate.status]),
+  ];
+}

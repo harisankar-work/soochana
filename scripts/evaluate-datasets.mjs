@@ -16,7 +16,7 @@ const mapping = { text: 1, date: 2, source: 3, rating: 4, category: 5 };
 const jiraHeaders = ["Issue key", "Summary", "Description", "Created at", "Issue Type", "Source", "Priority"];
 const jiraMapping = { text: 2, date: 3, source: 5, rating: null, category: 4 };
 const sources = ["App review", "Support ticket", "Web survey", "Help centre"];
-const dateMessage = "Date must be a valid calendar date in YYYY-MM-DD format.";
+const dateMessage = "Date must be a valid calendar date in YYYY-MM-DD format, optionally with a time.";
 const ratingMessage = "Rating must be a number from 1 to 5.";
 const malformed = {
   "malformed-quote": { csv: 'review\n"Not closed', error: "Malformed CSV near record 2. Check that quotes are closed and escaped." },

@@ -3,11 +3,11 @@ import type { ParsedCsv } from "./csv";
 export const MAX_TEXT_LENGTH = 10_000;
 
 export const fields = [
-  { key: "text", label: "Feedback text", aliases: ["review", "review_text", "feedback", "feedback_text", "text", "comment", "message", "ticket_description", "description"] },
-  { key: "date", label: "Date", aliases: ["date", "created_at", "timestamp", "submitted_at"] },
+  { key: "text", label: "Feedback text", aliases: ["review", "review_text", "review_body", "feedback", "feedback_text", "text", "body", "content", "comment", "comments", "message", "ticket_description", "description", "verbatim"] },
+  { key: "date", label: "Date", aliases: ["date", "created", "created_at", "created_date", "timestamp", "submitted_at", "review_date"] },
   { key: "source", label: "Source", aliases: ["source", "channel", "platform"] },
-  { key: "rating", label: "Rating", aliases: ["rating", "stars", "score"] },
-  { key: "category", label: "Category", aliases: ["category", "topic", "issue_type"] },
+  { key: "rating", label: "Rating", aliases: ["rating", "stars", "star_rating", "score"] },
+  { key: "category", label: "Category", aliases: ["category", "topic", "issue_type", "product_area", "area", "component", "department_name"] },
 ] as const;
 
 type Field = (typeof fields)[number]["key"];
@@ -64,8 +64,11 @@ export function mappingError(mapping: ColumnMapping, columnCount: number): strin
   return null;
 }
 
-function parseDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return null;
+// Accepts YYYY-MM-DD and ISO timestamps such as 2026-08-03T14:20:00Z or "2026-08-03 14:20".
+// The calendar date as written is kept. Time and time zone are dropped.
+export function parseDate(raw: string) {
+  const value = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(raw) ? raw.slice(0, 10) : "";
+  if (!value || value.startsWith("0000")) return null;
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : value;
 }
@@ -117,7 +120,7 @@ export function validateRows(csv: ParsedCsv, mapping: ColumnMapping): ImportRepo
     const reasons: string[] = [];
     if (dateValue && date === null) {
       counts.invalidDate += 1;
-      reasons.push("Date must be a valid calendar date in YYYY-MM-DD format.");
+      reasons.push("Date must be a valid calendar date in YYYY-MM-DD format, optionally with a time.");
     }
     if (ratingValue && rating === null) {
       counts.invalidRating += 1;

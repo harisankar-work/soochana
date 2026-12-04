@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import type { Row } from "../analytics/calculations";
 import type { Candidate } from "./candidates";
 import { needsReassessment } from "./candidates";
+import type { Weights } from "./scoring";
+import { jiraRows, queueMarkdown, suggestedPriority, ticketMarkdown, trackerRows, type TicketEntry } from "./ticket-export";
 
 export function csvCell(value: unknown) {
   const text = String(value ?? "");
@@ -11,9 +13,24 @@ export function csvCell(value: unknown) {
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 
-export function downloadCsv(filename: string, rows: unknown[][]) {
-  const content = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+// Spreadsheet-safe cells for analysis exports.
+export function downloadCsv(filename: string, rows: unknown[][], cell: (value: unknown) => string = csvCell) {
+  const content = rows.map((row) => row.map(cell).join(",")).join("\r\n");
   downloadFile(filename, new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8" }));
+}
+
+// Ticket imports keep text exactly as written. A leading apostrophe would show up in the ticket.
+// Formula guards matter only for spreadsheets, so titles starting with = + - @ get a leading space instead.
+export function ticketCell(value: unknown) {
+  const text = String(value ?? "");
+  const safe = /^[=+\-@\t\r＝＋－＠]/u.test(text) ? " " + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+
+export function exportTickets(kind: "jira" | "tracker" | "markdown", entries: TicketEntry[], imported: number, weights: Weights, datasetName?: string) {
+  if (kind === "jira") return downloadCsv("soochana-jira-import.csv", jiraRows(entries, imported, weights), ticketCell);
+  if (kind === "tracker") return downloadCsv("soochana-tracker-import.csv", trackerRows(entries, imported, weights), ticketCell);
+  downloadFile("soochana-issues.md", new Blob([queueMarkdown(entries, imported, weights, datasetName)], { type: "text/markdown;charset=utf-8" }));
 }
 
 function downloadFile(filename: string, file: Blob) {
@@ -47,32 +64,21 @@ export function exportEvidence(entries: ExportEntry[]) {
   ]);
 }
 
-export function JiraDraft({ candidate, evidence }: { candidate: Candidate; evidence: Row[] }) {
+export function JiraDraft({ entry, imported, weights }: { entry: TicketEntry; imported: number; weights: Weights }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [priority, setPriority] = useState("");
   const draftField = useRef<HTMLTextAreaElement>(null);
+  const suggested = suggestedPriority(entry.result?.total);
   function generate() {
-    const categories = [...new Set(evidence.flatMap(({ record }) => record.category ? [record.category] : []))];
-    setDraft([
-      `Summary: ${candidate.title}`,
-      `Problem: ${candidate.description || "Describe the observed product problem."}`,
-      `Affected area: ${categories.join(", ") || "Unspecified"}`,
-      `Observed frequency: ${evidence.length} supporting feedback records`,
-      `User-confirmed priority: ${priority || "Unconfirmed"}`,
-      `Labels: customer-feedback${candidate.origin ? ", ai-suggested" : ""}`,
-      "Supporting feedback:",
-      ...evidence.map(({ record }) => `- CSV row ${record.originalRow}${record.marketplace ? ` / ${record.marketplace.feedbackId}` : ""} (${record.source ?? "source unavailable"}): ${record.originalText}`),
-      "Acceptance criteria draft (review before use):",
-      "- Define a reproducible customer scenario and a measurable expected outcome.",
-    ].join("\n"));
+    setDraft(ticketMarkdown(entry, imported, weights, priority || suggested));
     setNotice("");
   }
 
   return <div className="preview-controls priority-fields">
-    <p className="import-note sm:col-span-2">Create an issue in Jira and paste this draft into its description.</p>
+    <p className="import-note sm:col-span-2">Paste this into a new Jira, Linear, GitHub or Notion ticket. It includes the counts, the score in plain words and the most telling customer quotes.</p>
     <label>Jira priority to confirm <select value={priority} onChange={(event) => setPriority(event.target.value)}>
-      <option value="">Unconfirmed</option>{["Highest", "High", "Medium", "Low", "Lowest"].map((value) => <option key={value}>{value}</option>)}
+      <option value="">{suggested ? `Suggested: ${suggested}` : "Unconfirmed"}</option>{["Highest", "High", "Medium", "Low", "Lowest"].map((value) => <option key={value}>{value}</option>)}
     </select></label>
     <button className="import-button" onClick={generate}>Generate Jira-ready draft</button>
     {draft !== null && <>

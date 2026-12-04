@@ -151,3 +151,11 @@ it("accepts all 96 portfolio demo reviews with their mapped metadata", () => {
   expect(new Set(report.accepted.map(({ source }) => source)).size).toBe(4);
   expect(new Set(report.accepted.map(({ category }) => category)).size).toBe(8);
 });
+
+describe("dates from real exports", () => {
+  it("keeps the calendar date from ISO timestamps", async () => {
+    const { parseDate } = await import("@/features/feedback/validation");
+    expect(["2026-08-03", "2026-08-03T14:20:00Z", "2026-08-03 14:20", "2026-08-03T14:20:00.123+05:30"].map(parseDate)).toEqual(Array(4).fill("2026-08-03"));
+    expect(["03/08/2026", "2026-02-30", "2026-08-03T", "0000-01-01"].map(parseDate)).toEqual([null, null, null, null]);
+  });
+});

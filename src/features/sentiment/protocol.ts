@@ -61,16 +61,20 @@ const patterns: RegExp[] = [
   /\b(still|statement)\b[^.!?]{0,30}\b(doesn'?t|does not)\s+show\b/,
   /\b(stayed|still|remains?)\s+empty\b/,
   // Delivery
-  /\b(hasn'?t|has not|haven'?t|have not|never)\s+(arrived|shipped|been delivered|received)\b/,
+  // "never received so many compliments" is praise, so a comparison right after "received" is skipped.
+  /\b(hasn'?t|has not|haven'?t|have not|never)\s+(arrived|shipped|been delivered|received)\b(?!\s+(so|as|such|this|that|more)\b)/,
   /\b(overdue|delayed|late delivery|lost (my )?(parcel|package|order))\b/,
   /\b(days?|weeks?)\s+(after|late|past)\b[^.!?]{0,30}\b(promised|expected|due|estimate)/,
   /\bno\s+(delivery\s+)?updates?\b|\bhasn'?t been an? (delivery )?update\b|\bthere hasn'?t been\b/,
   // Errors, crashes and broken flows
-  /\b(crash(es|ed|ing)?|freez(es|ing)|froze|keeps? (crashing|freezing|logging)|closes whenever)\b/,
+  // Bare "freezing" is left out because it usually means cold weather ("my freezing office").
+  /\b(crash(es|ed|ing)?|freezes|froze|freezing up|keeps? (crashing|freezing|logging)|closes whenever)\b/,
   /\b(error|timed out|time[sd]? out|blank (screen|page|checkout)|empty basket)\b/,
-  /\b(doesn'?t|does not|won'?t|will not|didn'?t|did not|can'?t|cannot|couldn'?t)\s+(work|load|open|log ?in|sign ?in|accept(ed)?|connect|save)\b/,
+  // "didn't work for me" or "doesn't work with my jeans" is a matter of taste or fit, not a fault.
+  /\b(doesn'?t|does not|won'?t|will not|didn'?t|did not|can'?t|cannot|couldn'?t)\s+(work|load|open|log ?in|sign ?in|accept(ed)?|connect|save)\b(?!\s+(for|on|with)\b)/,
   /\b(none of them|not) (are |were )?accepted\b|\b(has |had )?expired\b/,
-  /\b(broken|stopped working|not working|isn'?t working|failed|fails)\b/,
+  // "broken in" describes worn-in clothes or shoes.
+  /\b(broken(?!\s+in\b)|stopped working|not working|isn'?t working|failed|fails)\b/,
   /\b(kept|keeps) spinning\b|\bstuck (on|at|in)\b/,
   /\breset(s)? every time\b|\bevery time I\b[^.!?]{0,40}\b(reset|lose|lost|fail)/,
   /\b(says|shows|marks?)\b[^.!?]{0,40}\b(unpaid|pending|not received)\b/,

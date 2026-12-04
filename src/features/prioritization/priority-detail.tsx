@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { percent, ReviewTable } from "../analytics/charts";
 import { needsReassessment, snapshotIsStale, type Candidate, type Grouping } from "./candidates";
 import { factorLabels, factors, frequencyBenchmark, type evidenceFor, type rank, type Weights } from "./scoring";
+import { explainScore } from "./ticket-export";
 
 type QueueEntry = { candidate: Candidate; observed: ReturnType<typeof evidenceFor> };
 
@@ -62,6 +63,7 @@ export function PriorityDetail({ entry, grouping, imported, scored, weights, edi
     <h3>Score explanation</h3>
     {scored ? <>
       <p><strong>{scored.result.total.toFixed(2)} / 100</strong> · Rank {scored.rank}</p>
+      <p className="priority-text">{explainScore(scored.result, observed.evidence.length, weights)}</p>
       <p className="import-note">{observed.evidence.length} unique supporting reviews divided by the fixed benchmark of {frequencyBenchmark}, capped at 100%. Ratings of 1–5 map to 0, 25, 50, 75, and 100.</p>
       <div className="import-table-scroll" role="region" aria-label="Priority score breakdown" tabIndex={0}>
         <table className="import-table priority-breakdown">
@@ -72,6 +74,6 @@ export function PriorityDetail({ entry, grouping, imported, scored, weights, edi
       <p className="import-note">Scores combine evidence volume and human judgments. Use them to plan investigations. Contributions are rounded for display.</p>
     </> : <p>Unscored. A valid weight configuration, available evidence, and all three assessments are required.</p>}
     <h3>Jira-ready draft</h3>
-    <JiraDraft candidate={candidate} evidence={observed.evidence} />
+    <JiraDraft entry={{ candidate, observed, result: scored?.result, rank: scored?.rank }} imported={imported} weights={weights} />
   </section>;
 }

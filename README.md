@@ -246,6 +246,20 @@ Run `npm run qa:marketplace` and `npm run qa:product` against a local production
 
 Sentiment relabels Neutral reviews that contain a problem phrase as Negative, and shows the phrase. On the demo, two-star reviews labelled Neutral fell from 18 of 40 to 2 (in-sample); benchmark-100 accuracy moved from 0.62 to 0.63. The demo and CSV imports now share average-link at 0.45; on the frozen holdout this gives F1 0.446 where the old import default grouped nothing. Sentiment covers every imported row and discovery up to 2,000 rows (raised to 5,000 once grouping moved into a background worker). See the [report](evaluation/reports/milestone-12-trust-fixes.md).
 
+## Milestone 13 PM workflow and unseen-data check
+
+**Send issues to Jira or another tool** on the Prioritization page exports scored issues in rank order. Three formats are available:
+
+- A Jira import CSV, with Summary, Issue Type, Priority, Description and repeated Labels columns.
+- A generic CSV for Linear, Asana, Notion, monday.com, ClickUp or Trello.
+- One Markdown file.
+
+Each ticket includes the review count, its share of the imported feedback, the average rating, the trend, a plain-language explanation of the score, a suggested priority (High at 70 or more, Medium at 45 or more) and up to five quotes, starting with the lowest-rated. The per-issue draft is also ready to paste into Jira, Linear, GitHub or Notion. Nothing is sent to these tools: the files are built in the browser and the PM imports them.
+
+The home page now offers one upload button and one finished example, with a note on the CSV format. Imports also accept ISO timestamps and more common column names.
+
+The [unseen-data report](evaluation/reports/milestone-13-unseen-data.md) reruns the grouping defaults on Banking77 and the problem-phrase rule on 22,641 clothing reviews. Grouping is partly fitted to the demo: product-area precision is 0.73 on unseen data against 0.90 on the demo, with F1 0.45, in line with the holdout. Five clothing idioms that the phrase rule misread are now skipped.
+
 ## Local setup
 
 Use Node.js 22.13 or later in the 22.x line, or Node.js 24 or later, and npm.
