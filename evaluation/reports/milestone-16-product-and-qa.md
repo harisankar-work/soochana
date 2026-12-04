@@ -21,7 +21,7 @@ All numbers below were measured on 4 December 2026 on a local production build o
 
 ### Automated tests
 
-147 of 147 unit and component tests pass in 15 files. The count grew from 121 at PR 6 to 147 at PR 17.
+147 of 147 unit and component tests pass in 15 files. The count grew from 121 at PR 6 to 147 at PR 17, and to 148 with the PR 20 navigation test.
 
 ### Accessibility and layout
 
@@ -32,7 +32,9 @@ axe-core 4 checked WCAG 2.0 and 2.1 A and AA rules on five views: home, plus the
 | 1440 px | No violations on 5 of 5 views | No violations on 5 of 5 views |
 | 390 px (phone) | 1 rule fails on every view | 1 rule fails on every view |
 
-**New finding:** on phones, three of the four tab-bar links show a short label ("Home", "Feedback", "Issues") but have a longer accessible name ("Dashboard", "Feedback Analysis", "Issue Explorer"). axe reports this as `label-content-name-mismatch` (WCAG 2.5.3, Label in Name). A speech-input user who says "click Issues" may not reach the link. The fix is to start each accessible name with its visible label. PRs 15 to 17 reported no violations because they checked desktop widths only.
+**New finding, since fixed:** on phones, three of the four tab-bar links showed a short label ("Home", "Issues", "Priorities") that was not part of their accessible name ("Dashboard", "Issue Explorer", "Prioritization"). ("Feedback" passed because it is part of "Feedback Analysis".) axe reports this as `label-content-name-mismatch` (WCAG 2.5.3, Label in Name). A speech-input user who says "click Issues" might not reach the link. PRs 15 to 17 reported no violations because they checked desktop widths only.
+
+**Fix (PR 20):** each link is now named by the label it shows. Phones show and announce the short label, and wider screens show and announce the full name. After the fix, axe found no violations in all 20 combinations of view, theme and width, and `npm run qa:demo` passes at 320, 390 and 1440 px. The QA scripts now find navigation links by either label.
 
 None of the 20 view, theme and width combinations had horizontal page scroll.
 

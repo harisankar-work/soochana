@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { chromium } from "playwright-core";
+import { navLink } from "./nav-link.mjs";
 
 const require = createRequire(import.meta.url);
 const base = new URL((process.env.SOOCHANA_URL ?? process.env.VOICELOOP_URL) ?? "http://localhost:3000");
@@ -14,7 +15,7 @@ const browser = await chromium.launch({ executablePath: (process.env.SOOCHANA_CH
 
 function controls(page) {
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const nav = (name) => page.getByRole("navigation").getByRole("link", { name, exact: true }).click();
+  const nav = (name) => navLink(page, name).click();
   const text = (value) => page.getByText(value, { exact: true }).waitFor();
   async function select(csv, name = "synthetic.csv") {
     await page.locator('input[type="file"]').setInputFiles({ name, mimeType: "text/csv", buffer: Buffer.from(csv) });

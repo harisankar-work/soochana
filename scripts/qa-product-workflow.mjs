@@ -3,6 +3,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { chromium } from "playwright-core";
 import { loadDataset } from "./evaluate-datasets.mjs";
+import { navLink } from "./nav-link.mjs";
 
 const base = new URL(process.env.SOOCHANA_URL ?? "http://localhost:3151");
 const browser = await chromium.launch({ executablePath: process.env.SOOCHANA_CHROMIUM });
@@ -24,7 +25,7 @@ context.on("request", (request) => {
 });
 page.on("pageerror", (error) => errors.push(error.message));
 const route = (path) => page.goto(new URL(path, base).href);
-const nav = (name) => page.getByRole("navigation").getByRole("link", { name, exact: true }).click();
+const nav = (name) => navLink(page, name).click();
 const screenshotDirectory = process.env.SOOCHANA_SCREENSHOTS;
 const stats = [];
 async function responsiveAudit(state) {

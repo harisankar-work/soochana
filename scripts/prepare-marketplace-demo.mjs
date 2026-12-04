@@ -5,6 +5,7 @@ import { chromium } from "playwright-core";
 import { manualDiscovery } from "./manual-discovery.mjs";
 import { MODEL_REVISION as sentimentRevision, parsePrediction } from "../src/features/sentiment/protocol.ts";
 import { MODEL_REVISION as embeddingRevision, validEmbedding } from "../src/features/issues/protocol.ts";
+import { navLink } from "./nav-link.mjs";
 
 const base = process.env.SOOCHANA_URL ?? "http://127.0.0.1:3000";
 const csv = await readFile(new URL("../public/demo/soochana-demo.csv", import.meta.url));
@@ -36,7 +37,7 @@ try {
   await button("Import 100 feedback records").click();
   await button("Analyse Sentiment").click();
   await page.getByText("Analysis completed", { exact: true }).waitFor({ timeout: 180000 });
-  await page.getByRole("navigation").getByRole("link", { name: "Issue Explorer" }).click();
+  await navLink(page, "Issue Explorer").click();
   await button("Discover Feedback Groups").click();
   await page.getByText("Embedding run finished", { exact: true }).waitFor({ timeout: 180000 });
 
