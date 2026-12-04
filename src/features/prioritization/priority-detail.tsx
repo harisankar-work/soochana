@@ -50,7 +50,7 @@ export function PriorityDetail({ entry, grouping, imported, scored, weights, edi
       <div><dt>Average rating</dt><dd><strong>{observed.averageRating === null ? "Unavailable" : observed.averageRating.toFixed(2)}</strong><span>{observed.rated} of {observed.evidence.length} rated</span></dd></div>
       <div><dt>Latest feedback date</dt><dd><strong>{observed.latest ?? "Unavailable"}</strong><span>{observed.dated} dated reviews</span></dd></div>
     </dl>
-    <p className="import-note">Feedback share uses the full imported dataset. The supporting reviews may omit other relevant feedback.</p>
+    <details className="import-note more-info"><summary>About feedback share</summary><p>Feedback share uses the full imported dataset. The supporting reviews may omit other relevant feedback.</p></details>
     <p>{observed.trend ? `Dated review trend: ${observed.trend.recent} in the 28 days ending ${observed.trend.anchor} vs ${observed.trend.previous} in the preceding 28 days.` : "Trend unavailable. It requires a 56-day dataset span and at least four dated supporting reviews across both periods, with evidence in each."}</p>
     {observed.missing > 0 && <p className="import-error" role="alert">{observed.missing} saved review references are unavailable. Correct the evidence before scoring.</p>}
     <ReviewTable rows={observed.evidence} page={page} onPage={setPage} />
@@ -68,14 +68,14 @@ export function PriorityDetail({ entry, grouping, imported, scored, weights, edi
     {scored ? <>
       <p><strong>{scored.result.total.toFixed(2)} / 100</strong> · Rank {scored.rank}</p>
       <p className="priority-text">{explainScore(scored.result, observed.evidence.length, weights)}</p>
-      <p className="import-note">{observed.evidence.length} unique supporting reviews divided by the fixed benchmark of {frequencyBenchmark}, capped at 100%. Ratings of 1–5 map to 0, 25, 50, 75, and 100.</p>
+      <details className="import-note more-info"><summary>How frequency is scored</summary><p>{observed.evidence.length} unique supporting reviews divided by the fixed benchmark of {frequencyBenchmark}, capped at 100%. Ratings of 1–5 map to 0, 25, 50, 75, and 100.</p></details>
       <div className="import-table-scroll" role="region" aria-label="Priority score breakdown" tabIndex={0}>
         <table className="import-table priority-breakdown">
           <thead><tr>{["Factor", "Normalized", "Weight", "Contribution"].map((column) => <th key={column} scope="col">{column}</th>)}</tr></thead>
           <tbody>{factors.map((factor) => <tr key={factor}><th scope="row">{factorLabels[factor]}</th><td>{scored.result.values[factor].toFixed(2)}</td><td>{weights[factor]}%</td><td>{scored.result.contributions[factor].toFixed(2)}</td></tr>)}</tbody>
         </table>
       </div>
-      <p className="import-note">Scores combine evidence volume and human judgments. Use them to plan investigations. Contributions are rounded for display.</p>
+      <details className="import-note more-info"><summary>How to use these scores</summary><p>Scores combine evidence volume and human judgments. Use them to plan investigations. Contributions are rounded for display.</p></details>
     </> : <p>Unscored. A valid weight configuration, available evidence, and all three assessments are required.</p>}
     <h3>Jira-ready draft</h3>
     <JiraDraft entry={{ candidate, observed, result: scored?.result, rank: scored?.rank }} imported={imported} weights={weights} />

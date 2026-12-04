@@ -128,7 +128,7 @@ function Analytics({ dataset, sentiment, issues }: { dataset: NonNullable<Sessio
         {summary.rated ? <BarChart title="Rating counts" {...chart("rating")} /> : <p>No valid ratings in this view.</p>}
       </Section>
       <Section id="source-sentiment" title="Sentiment by source">
-        <p className="import-note">Coverage is classified / all matching reviews for each source. Percentages use each source’s classified subset. Under 10 predictions is a small sample.</p>
+        <details className="import-note more-info"><summary>How these percentages work</summary><p>Coverage is classified / all matching reviews for each source. Percentages use each source’s classified subset. Under 10 predictions is a small sample.</p></details>
         {summary.analysed ? (
           <div className="import-table-scroll" role="region" aria-label="Source sentiment table" tabIndex={0}>
             <table className="import-table analytics-source-table">
@@ -150,7 +150,7 @@ function Analytics({ dataset, sentiment, issues }: { dataset: NonNullable<Sessio
       {!issues.busy && issues.analysis.selected > issues.analysis.embeddings.length && <p className="import-note">Embedding coverage is incomplete. The summary uses available results.</p>}
       {issues.result ? <>
         <p>{grouping.visibleGroups.length} recurring groups intersect this view · {grouping.groupedCount} grouped and {grouping.ungrouped.length} unassigned embedded reviews in view.</p>
-        <p className="import-note">Groups were discovered on the analysed sample. Filters show matching members without regrouping them. Treat groups as themes to investigate. A zero count can occur even when recurring problems exist.</p>
+        <details className="import-note more-info"><summary>How to read these groups</summary><p>Groups were discovered on the analysed sample. Filters show matching members without regrouping them. Treat groups as themes to investigate. A zero count can occur even when recurring problems exist.</p></details>
         {!grouping.visibleGroups.length && <p>No recurring groups were detected in this view at the current settings.</p>}
         {grouping.visibleGroups.length > 5 && <p className="import-note">Showing the five groups with the most matching members.</p>}
         {(groupBuckets.length > 0 || grouping.ungrouped.length > 0) && <BarChart title="Theme evidence" {...chart("group")} buckets={[...groupBuckets.slice(0, 5), ...(grouping.ungrouped.length ? buckets.group.slice(-1) : [])]} />}

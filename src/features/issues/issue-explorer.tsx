@@ -158,7 +158,7 @@ function DiscoveryPanel() {
           </dl>
           <p className="import-note" role="status" aria-live="polite"><strong>{result.ungrouped.length} of {embedded} analysed reviews ({Math.round(result.ungrouped.length / embedded * 100)}%) are not in any group.</strong>{" "}
             {result.ungrouped.length / embedded > 0.4 && preset?.key !== "broad" ? "Try Broad grouping to group more of them, or read them under Unassigned Feedback." : "They are listed under Unassigned Feedback."}</p>
-          <p className="import-note">A recurring group needs at least two reviews. A group is marked as a potential issue when more than half of all members have negative sentiment predictions. Use the original reviews to judge whether the group describes a problem.</p>
+          <details className="import-note more-info"><summary>How groups are formed</summary><p>A recurring group needs at least two reviews. A group is marked as a potential issue when more than half of all members have negative sentiment predictions. Use the original reviews to judge whether the group describes a problem.</p></details>
           {method === "average-link-v1" && <fieldset className="grouping-presets">
             <legend>Grouping</legend>
             {GROUPING_PRESETS.map((option) => <label key={option.key}>
