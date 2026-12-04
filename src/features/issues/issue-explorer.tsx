@@ -16,6 +16,7 @@ import { groupingName } from "../prioritization/priority-detail";
 import { issueTrend, trendContext, type IssueTrend } from "./trends";
 import { TrendDetail } from "./trend-view";
 import { GROUPING_PRESETS, LIMIT, MODEL_ID, MODEL_REVISION } from "./protocol";
+import { plural } from "@/lib/plural";
 
 const status = {
   idle: "Ready to discover groups", preparing: "Preparing model", download: "Downloading MiniLM",
@@ -67,7 +68,7 @@ function GroupCard({ group, records, representative, predictions, potential, tre
     <article className="panel issue-card">
       <p className="import-note">{potential ? "Potential issue" : "Recurring feedback theme"} · Automatic label from representative review</p>
       <h3>{excerpt}{excerpt.length < representative.text.length ? "…" : ""}</h3>
-      <p>{records.length} supporting reviews · Mean pairwise similarity {group.cohesion.toFixed(3)}</p>
+      <p>{plural(records.length, "supporting review")} · Mean pairwise similarity {group.cohesion.toFixed(3)}</p>
       <p className="import-note">{covered ? `Sentiment coverage ${covered}/${records.length} · ${mix.Negative} negative · ${mix.Neutral} neutral · ${mix.Positive} positive` : "Sentiment unavailable"}</p>
       <TrendDetail trend={trend} />
       {mix.Positive > 0 && mix.Negative > 0 && (
@@ -123,7 +124,7 @@ function DiscoveryPanel() {
     <div className="feedback-import">
       <section className="panel import-panel" aria-labelledby="discovery-title">
         <h2 id="discovery-title">Discover feedback groups</h2>
-        <p className="file-info"><strong>{dataset.name}</strong> · {dataset.records.length} imported records</p>
+        <p className="file-info"><strong>{dataset.name}</strong> · {plural(dataset.records.length, "imported record")}</p>
         <p className="import-note">Issue discovery runs in this browser. The first run downloads a model and runtime files.</p>
         <details className="quality-details">
           <summary>Model details</summary>

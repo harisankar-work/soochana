@@ -79,6 +79,7 @@ export function illustrateMarketplaceIssues(candidates: Candidate[], records: Fe
     illustrations.set(match.id, {
       ...match, title: example.title, description: example.description,
       severity: example.severity, impact: example.impact, confidence: example.confidence,
+      urgency: isAssessment(example.urgency) ? example.urgency : null, effort: isAssessment(example.effort) ? example.effort : null,
       review: example.reviewed ? "Reviewed" : "Needs review",
       illustrative: true, evidenceVersion: 0, assessedVersion: 0,
     });

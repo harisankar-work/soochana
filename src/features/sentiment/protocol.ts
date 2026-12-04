@@ -84,6 +84,14 @@ export const OTHER_SENTENCES = [
 
 const rated = (rating: number | null | undefined): rating is number => typeof rating === "number" && Number.isFinite(rating);
 
+// A confident label can still contradict the customer's own verdict, e.g. sarcasm ("Oh brilliant, another update that breaks
+// checkout") read as Positive on a 1★ review. Labels are not changed here, because the rating can be wrong too (a 5★ review
+// that reports one bug). The row is flagged so a PM checks it.
+export function ratingConflict(label: Label, rating: number | null | undefined) {
+  if (!rated(rating)) return false;
+  return (rating <= LOW_RATING && label === "Positive") || (rating >= 4 && label === "Negative");
+}
+
 // The worker runs the problem-report check only for feedback without a rating.
 export function needsProblemCheck(rating: number | null | undefined) {
   return !rated(rating);

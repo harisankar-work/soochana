@@ -5,6 +5,8 @@
     "severity": 5,
     "impact": 5,
     "confidence": 4,
+    "urgency": 5,
+    "effort": 3,
     "reviewed": true,
     "originalRow": 27,
     "area": "Checkout"
@@ -15,6 +17,8 @@
     "severity": 4,
     "impact": 4,
     "confidence": 4,
+    "urgency": 4,
+    "effort": 4,
     "reviewed": true,
     "originalRow": 93,
     "area": "Delivery"
@@ -25,6 +29,8 @@
     "severity": 4,
     "impact": 5,
     "confidence": 4,
+    "urgency": 4,
+    "effort": 2,
     "reviewed": false,
     "originalRow": 18,
     "area": "Returns"
@@ -35,6 +41,8 @@
     "severity": 4,
     "impact": 4,
     "confidence": 3,
+    "urgency": 4,
+    "effort": 2,
     "reviewed": false,
     "originalRow": 39,
     "area": "Account"
@@ -45,6 +53,8 @@
     "severity": 3,
     "impact": 4,
     "confidence": 3,
+    "urgency": 3,
+    "effort": 4,
     "reviewed": false,
     "originalRow": 4,
     "area": "Performance"
@@ -55,6 +65,8 @@
     "severity": 3,
     "impact": 3,
     "confidence": 3,
+    "urgency": 2,
+    "effort": 3,
     "reviewed": false,
     "originalRow": 85,
     "area": "Support"

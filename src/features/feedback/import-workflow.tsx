@@ -12,6 +12,7 @@ import { FeedbackPreview, QualityReport } from "./preview";
 import { useFeedbackSession } from "./session";
 import { fetchLinkedFile, pastedFile } from "./sources";
 import { detectExport, fields, mappingError, suggestMapping, validateRows, type ColumnMapping, type ImportReport } from "./validation";
+import { plural } from "@/lib/plural";
 
 const steps = ["Upload", "Map Columns", "Review Quality", "Preview", "Confirm"] as const;
 type Step = (typeof steps)[number];
@@ -41,7 +42,10 @@ function UploadArea({ busy, onFile }: { busy: boolean; onFile: (files: FileList)
         if (event.target.files?.length) onFile(event.target.files);
         event.target.value = "";
       }} />
-      <button type="button" className="import-button import-primary" aria-describedby="csv-limits" disabled={busy} onClick={() => input.current?.click()}>Browse CSV</button>
+      <div className="import-actions justify-center">
+        <button type="button" className="import-button import-primary" aria-describedby="csv-limits" disabled={busy} onClick={() => input.current?.click()}>Browse CSV</button>
+        <a className="import-button" href="/demo/soochana-demo.csv" download>Download sample CSV</a>
+      </div>
     </div>
   );
 }
@@ -195,7 +199,7 @@ export function ImportWorkflow() {
       {mode !== "Import" && dataset ? (
         <section className="panel import-panel" aria-labelledby="import-stage">
           <h2 id="import-stage" tabIndex={-1} ref={stageTitle}>{mode === "Remove" ? "Remove imported dataset?" : mode === "View" ? "Imported feedback" : "Imported dataset"}</h2>
-          <p className="file-info"><strong>{dataset.name}</strong> · {fileSize(dataset.size)} · {dataset.records.length} records</p>
+          <p className="file-info"><strong>{dataset.name}</strong> · {fileSize(dataset.size)} · {plural(dataset.records.length, "record")}</p>
           {mode !== "Remove" && <div>
             <p role="status">{sentiment.busy && dataset.marketplace ? "Running demo sentiment before issue discovery…" : issues.busy ? issues.analysis.phase === "download" ? "Downloading discovery model…" : "Discovering issues…" :
               issues.analysis.phase === "error" ? "Issue discovery failed. You can retry or organize feedback manually." :

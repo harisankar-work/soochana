@@ -26,11 +26,16 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 // groups: the review texts of every group in the same grouping. Returns one title per group, or "" when no term stands out.
 export function keyphraseTitles(groups: string[][], { maxTerms = 3, maxLength = 60 } = {}) {
+  return rankedTerms(groups, { maxTerms, maxLength }).map((chosen) => chosen.length ? capitalize(chosen.join(", ")) : "");
+}
+
+// The distinctive terms of each group, best first, without repeats.
+function rankedTerms(groups: string[][], { maxTerms = 3, maxLength = 60 } = {}) {
   const documents = groups.map((texts) => texts.map(terms));
   const groupsWith = new Map<string, number>();
   for (const group of documents) for (const term of new Set(group.flatMap((set) => [...set]))) groupsWith.set(term, (groupsWith.get(term) ?? 0) + 1);
   return documents.map((group) => {
-    if (!group.length) return "";
+    if (!group.length) return [] as string[];
     const counts = new Map<string, number>();
     for (const set of group) for (const term of set) counts.set(term, (counts.get(term) ?? 0) + 1);
     // A term must recur in the group (in at least two reviews) to name it.
@@ -47,7 +52,43 @@ export function keyphraseTitles(groups: string[][], { maxTerms = 3, maxLength = 
       if ([...chosen, term].join(", ").length > maxLength) continue;
       chosen.push(term);
     }
-    return chosen.length ? capitalize(chosen.join(", ")) : "";
+    return chosen;
+  });
+}
+
+const stem = (word: string) => word.replace(/(?<=...)(ed|es|s)$/, "");
+
+// Short clauses a title can be taken from: sentences split at punctuation and at joining words such as "but" and "because".
+function clauses(text: string) {
+  return text.replace(/\s+/g, " ").split(/(?<=[.!?])\s+|[;,]\s*|\s+[–—-]\s+|\s+(?:but|and|so|yet|because|even though|although|whenever|until)\s+/i)
+    .map((clause) => clause.trim().replace(/^(?:but|and|so|yet|also|then)\s+/i, "").replace(/[\s,.;:!?]+$/, ""))
+    .filter(Boolean);
+}
+
+// A readable title taken from the group's own words: the shortest clause, from any review in the group, that names the
+// most of the group's distinctive terms. "Refund, return, support" becomes "The refund is still pending after my return".
+// Falls back to the keyword list, then to the start of the representative review. Runs in the browser with no model.
+export function issueTitles(groups: string[][], representatives: string[], { maxLength = 64 } = {}) {
+  const ranked = rankedTerms(groups, { maxTerms: 4, maxLength: 200 });
+  return groups.map((texts, index) => {
+    const terms = ranked[index].map((term) => term.split(" ").map(stem));
+    const named = (clause: string) => {
+      const words = new Set((clause.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map(stem));
+      // Earlier terms count more, so the title leads with what most sets the group apart.
+      return terms.reduce((sum, parts, rank) => sum + (parts.every((part) => words.has(part)) ? terms.length - rank : 0), 0);
+    };
+    // The clause must name the top term and, when there is more than one, at least one other.
+    const need = terms.length > 1 ? terms.length + 1 : terms.length;
+    let best: { text: string; score: number } | null = null;
+    for (const clause of terms.length ? texts.flatMap(clauses) : []) {
+      if (clause.length > maxLength || clause.split(" ").length < 3) continue;
+      const score = named(clause);
+      if (score < need) continue;
+      if (!best || score > best.score || (score === best.score && clause.length < best.text.length)) best = { text: clause, score };
+    }
+    if (best) return capitalize(best.text);
+    const keywords = ranked[index].length ? keyphraseTitles(groups, { maxLength })[index] : "";
+    return keywords || snippetTitle(representatives[index] ?? "", maxLength);
   });
 }
 

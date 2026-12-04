@@ -4,6 +4,7 @@ import { CellText, Pagination } from "../feedback/preview";
 import { sourceKey, type Row } from "../analytics/calculations";
 import { isAssessment, statuses, validateCandidate, type Candidate } from "./candidates";
 import { evidenceFor, suggestAssessments } from "./scoring";
+import { plural } from "@/lib/plural";
 
 const PAGE_SIZE = 15;
 const scales = {
@@ -96,7 +97,7 @@ export function CandidateEditor({ draft, rows, sources, update, save, close }: {
       </fieldset>
       <fieldset className="priority-fields">
         <legend>Supporting feedback</legend>
-        <p role="status">{selected.size} selected · {candidates.length} matching reviews</p>
+        <p role="status">{selected.size} selected · {plural(candidates.length, "matching review")}</p>
         <div className="preview-controls">
           <label>Search imported reviews<input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></label>
           {sources.length > 0 && sources.length <= 100 && <label>Evidence source<select value={source} onChange={(event) => { setSource(event.target.value); setPage(1); }}>
