@@ -44,10 +44,10 @@ function share(count: number, total: number) {
   return total ? `${Math.round((count / total) * 100)}%` : "unknown share";
 }
 
-export function labelsFor(candidate: Candidate, evidence: Row[]) {
+export function labelsFor(candidate: Candidate, evidence: Row[], trend?: Observed["trend"]) {
   const areas = [...new Set(evidence.flatMap(({ record }) => record.category ? [record.category] : []))];
   const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return ["customer-feedback", "soochana", ...(candidate.origin ? ["ai-grouped"] : []), ...areas.map(slug).filter(Boolean)].slice(0, 6);
+  return ["customer-feedback", "soochana", ...(candidate.origin ? ["ai-grouped"] : []), ...(trend?.status === "rising" ? ["trend-rising"] : []), ...areas.map(slug).filter(Boolean)].slice(0, 6);
 }
 
 // Opening sentence when the reviewer wrote no description. It follows the group's own sentiment and ratings,
@@ -89,7 +89,7 @@ export function ticketBody({ candidate, observed, result }: TicketEntry, importe
     `- ${evidence.length} reviews (${share(evidence.length, imported)} of ${imported} imported)`,
     ...(observed.classified ? [`- ${share(observed.negative, observed.classified)} negative sentiment (${observed.negative} of ${observed.classified} analysed)`] : []),
     ...(observed.averageRating !== null ? [`- Average rating ${observed.averageRating.toFixed(1)} of 5 (${observed.rated} rated)`] : []),
-    ...(observed.trend ? [`- ${observed.trend.recent} reviews in the 28 days to ${observed.trend.anchor}, ${observed.trend.previous} in the 28 days before`] : []),
+    `- Trend: ${observed.trend.summary}`,
     ...(observed.latest ? [`- Most recent review ${observed.latest}`] : []),
     "",
     bold("Priority"),
@@ -112,7 +112,7 @@ export function ticketBody({ candidate, observed, result }: TicketEntry, importe
 
 export function ticketMarkdown(entry: TicketEntry, imported: number, weights: Weights, priority = suggestedPriority(entry.result?.total)) {
   const heading = `## ${entry.candidate.title}`;
-  const meta = [entry.rank ? `Rank ${entry.rank}` : null, priority ? `Priority ${priority}` : null, `Labels: ${labelsFor(entry.candidate, entry.observed.evidence).join(", ")}`].filter(Boolean).join(" · ");
+  const meta = [entry.rank ? `Rank ${entry.rank}` : null, priority ? `Priority ${priority}` : null, `Labels: ${labelsFor(entry.candidate, entry.observed.evidence, entry.observed.trend).join(", ")}`].filter(Boolean).join(" · ");
   return `${heading}\n\n${meta}\n\n${ticketBody(entry, imported, weights)}`;
 }
 
@@ -121,8 +121,8 @@ export function queueMarkdown(entries: TicketEntry[], imported: number, weights:
   const scored = entries.filter((entry) => entry.result);
   // Table rows must be on consecutive lines; a blank line between them ends the table.
   const table = [
-    "| Rank | Issue | Reviews | Score | Suggested priority |", "| --- | --- | --- | --- | --- |",
-    ...entries.map(({ candidate, observed, result, rank }) => `| ${rank ?? "—"} | ${candidate.title.replaceAll("|", "/")} | ${observed.evidence.length} | ${result ? result.total.toFixed(0) : "Unscored"} | ${suggestedPriority(result?.total) || "—"} |`),
+    "| Rank | Issue | Reviews | Trend | Score | Suggested priority |", "| --- | --- | --- | --- | --- | --- |",
+    ...entries.map(({ candidate, observed, result, rank }) => `| ${rank ?? "—"} | ${candidate.title.replaceAll("|", "/")} | ${observed.evidence.length} | ${observed.trend.label} | ${result ? result.total.toFixed(0) : "Unscored"} | ${suggestedPriority(result?.total) || "—"} |`),
   ].join("\n");
   return [
     `# Customer feedback issues from ${datasetName}`,
@@ -134,11 +134,11 @@ export function queueMarkdown(entries: TicketEntry[], imported: number, weights:
 
 // Jira's CSV importer needs Summary. Multi-value fields such as Labels repeat the column once per value.
 export function jiraRows(entries: TicketEntry[], imported: number, weights: Weights) {
-  const width = Math.max(1, ...entries.map(({ candidate, observed }) => labelsFor(candidate, observed.evidence).length));
+  const width = Math.max(1, ...entries.map(({ candidate, observed }) => labelsFor(candidate, observed.evidence, observed.trend).length));
   return [
     ["Summary", "Issue Type", "Priority", "Description", ...Array(width).fill("Labels")],
     ...entries.map((entry) => {
-      const labels = labelsFor(entry.candidate, entry.observed.evidence);
+      const labels = labelsFor(entry.candidate, entry.observed.evidence, entry.observed.trend);
       return [entry.candidate.title, "Task", suggestedPriority(entry.result?.total), ticketBody(entry, imported, weights, { markdown: false }),
         ...labels, ...Array(width - labels.length).fill("")];
     }),
@@ -148,9 +148,9 @@ export function jiraRows(entries: TicketEntry[], imported: number, weights: Weig
 // Generic columns that Linear, Asana, Notion, monday.com, ClickUp and Trello CSV importers can map.
 export function trackerRows(entries: TicketEntry[], imported: number, weights: Weights) {
   return [
-    ["Title", "Description", "Priority", "Labels", "Rank", "Score", "Reviews", "Share of feedback", "Status"],
+    ["Title", "Description", "Priority", "Labels", "Rank", "Score", "Reviews", "Share of feedback", "Trend", "Status"],
     ...entries.map((entry) => [entry.candidate.title, ticketBody(entry, imported, weights), suggestedPriority(entry.result?.total),
-      labelsFor(entry.candidate, entry.observed.evidence).join(", "), entry.rank ?? "", entry.result?.total.toFixed(1) ?? "",
-      entry.observed.evidence.length, share(entry.observed.evidence.length, imported), entry.candidate.status]),
+      labelsFor(entry.candidate, entry.observed.evidence, entry.observed.trend).join(", "), entry.rank ?? "", entry.result?.total.toFixed(1) ?? "",
+      entry.observed.evidence.length, share(entry.observed.evidence.length, imported), entry.observed.trend.label, entry.candidate.status]),
   ];
 }

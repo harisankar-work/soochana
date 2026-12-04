@@ -9,6 +9,7 @@ import { attachGroup, newCandidate, snapshotIsStale, validateCandidate, type Can
 import { JiraDraft, ticketCell } from "@/features/prioritization/exports";
 import { defaultDescription, explainScore, jiraRows, queueMarkdown, ticketBody, suggestedPriority, ticketMarkdown, topQuotes, trackerRows } from "@/features/prioritization/ticket-export";
 import { defaults, evidenceFor, rank, score, sensitivity, suggestAssessments, validWeights } from "@/features/prioritization/scoring";
+import { trendContext } from "@/features/issues/trends";
 import { PrioritizationWorkspace } from "@/features/prioritization/workspace";
 import { CandidateEditor } from "@/features/prioritization/candidate-editor";
 import { parsePrediction } from "@/features/sentiment/protocol";
@@ -32,7 +33,7 @@ it("selects the Jira draft for manual copying when clipboard access is denied", 
     value: { writeText: vi.fn().mockRejectedValue(new DOMException("Denied", "NotAllowedError")) },
   });
   try {
-    render(<JiraDraft entry={{ candidate: first, observed: evidenceFor(first, rows, "2026-11-20", "2026-10-15") }} imported={3} weights={defaults} />);
+    render(<JiraDraft entry={{ candidate: first, observed: evidenceFor(first, rows, null) }} imported={3} weights={defaults} />);
     fireEvent.click(screen.getByRole("button", { name: "Generate Jira-ready draft" }));
     const draft = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Jira-ready description" });
     fireEvent.change(draft, { target: { value: "My edited issue description" } });
@@ -48,7 +49,7 @@ it("selects the Jira draft for manual copying when clipboard access is denied", 
 });
 
 describe("ticket exports", () => {
-  const observed = evidenceFor(first, rows, "2026-11-20", "2026-10-15");
+  const observed = evidenceFor(first, rows, null);
   const result = score(first, observed.evidence.length, defaults)!;
   const entry = { candidate: { ...first, description: "Customers cannot pay.", notes: "Seen in support too" }, observed, result, rank: 1 };
 
@@ -94,7 +95,7 @@ describe("ticket exports", () => {
 
   it("keeps the Markdown summary table on consecutive lines so it renders", () => {
     const text = queueMarkdown([entry, { ...entry, rank: 2 }], 3, defaults, "reviews.csv");
-    expect(text).toContain("| Rank | Issue | Reviews | Score | Suggested priority |\n| --- | --- | --- | --- | --- |\n| 1 | Checkout | 2 |");
+    expect(text).toContain("| Rank | Issue | Reviews | Trend | Score | Suggested priority |\n| --- | --- | --- | --- | --- | --- |\n| 1 | Checkout | 2 |");
     expect(text).toMatch(/\| 1 \| Checkout[^\n]*\n\| 2 \| Checkout/);
   });
 
@@ -122,7 +123,7 @@ describe("ticket exports", () => {
 
 describe("suggested starting scores", () => {
   it("suggests severity from sentiment and ratings and confidence from review count, never business impact", () => {
-    const observed = evidenceFor(first, rows, "2026-11-20", "2026-10-15");
+    const observed = evidenceFor(first, rows, null);
     const suggested = suggestAssessments(observed);
     // 100% negative and an average rating of 1.5 map to the top of the severity scale.
     expect(suggested).toMatchObject({ severity: 5, confidence: 2 });
@@ -136,8 +137,8 @@ describe("suggested starting scores", () => {
 
 describe("priority scoring", () => {
   it("reconciles duplicate evidence, missing data, and exact weighted contributions", () => {
-    const observed = evidenceFor(first, rows, "2026-11-20", "2026-10-15");
-    expect(observed).toMatchObject({ evidence: expect.any(Array), classified: 1, negative: 1, negativeShare: 1, rated: 1, averageRating: 1.5, dated: 1, latest: "2026-11-20", trend: null });
+    const observed = evidenceFor(first, rows, null);
+    expect(observed).toMatchObject({ evidence: expect.any(Array), classified: 1, negative: 1, negativeShare: 1, rated: 1, averageRating: 1.5, dated: 1, latest: "2026-11-20", trend: expect.objectContaining({ status: "unavailable" }) });
     expect(observed.evidence.map(({ record }) => record.originalRow)).toEqual([2, 3]);
     expect(score(first, observed.evidence.length, defaults)).toEqual({
       values: { frequency: 10, severity: 100, impact: 25, confidence: 50 },
@@ -145,7 +146,7 @@ describe("priority scoring", () => {
     });
     expect(score(second, 1, defaults)?.total).toBe(45.25);
     expect(score(incomplete, 1, defaults)).toBeNull();
-    expect(evidenceFor(incomplete, rows, "2026-11-20", "2026-10-15").negativeShare).toBeNull();
+    expect(evidenceFor(incomplete, rows, null).negativeShare).toBeNull();
   });
 
   it("validates weights, bounds scores and rejects incomplete or invalid assessments", () => {
@@ -187,12 +188,20 @@ describe("priority scoring", () => {
     expect(snapshotIsStale(snapshot, null)).toBe(true);
   });
 
-  it("only compares equally sized covered date windows with sufficient dated evidence", () => {
-    const dates = ["2026-11-20", "2026-11-01", "2026-10-10", "2026-10-01"];
-    const datedRows = new Map(makeRows(dates.map((date, index) => ({ ...records[0], id: String(index), date })), []).map((row) => [row.record.id, row]));
-    const candidate = { ...first, evidenceIds: ["0", "1", "2", "3"] };
-    expect(evidenceFor(candidate, datedRows, "2026-11-20", "2026-09-20").trend).toEqual({ recent: 2, previous: 2, anchor: "2026-11-20" });
-    expect(evidenceFor(candidate, datedRows, "2026-11-20", "2026-10-01").trend).toBeNull();
+  it("adds the trend to evidence, tickets and tracker rows", () => {
+    // About 14 weeks of steady background feedback, with an issue that jumps in the latest week.
+    const background = Array.from({ length: 300 }, (_, index) => ({ ...records[0], id: `bg${index}`, date: new Date(Date.UTC(2026, 7, 13) + Math.floor(index / 3) * 86_400_000).toISOString().slice(0, 10) }));
+    const issue = [...Array.from({ length: 10 }, (_, index) => `2026-11-${14 + (index % 7)}`), "2026-11-08"].map((date, index) => ({ ...records[0], id: `i${index}`, date }));
+    const all = makeRows([...background, ...issue], []);
+    const datedRows = new Map(all.map((row) => [row.record.id, row]));
+    const candidate = { ...first, evidenceIds: issue.map(({ id }) => id) };
+    const observed = evidenceFor(candidate, datedRows, trendContext(all.map(({ date }) => date)));
+    expect(observed.trend).toMatchObject({ status: "rising", recent: { count: 10, total: 31 }, previous: { count: 1, total: 22 } });
+    const entry = { candidate, observed };
+    expect(ticketBody(entry, all.length, defaults)).toContain("- Trend: Rising. 10 reviews in the week to 2026-11-20 (32% of feedback), 1 in the week before (5%).");
+    const [header, row] = trackerRows([entry], all.length, defaults);
+    expect(row[header.indexOf("Trend")]).toBe("Rising");
+    expect(jiraRows([entry], all.length, defaults)[1]).toContain("trend-rising");
   });
 });
 

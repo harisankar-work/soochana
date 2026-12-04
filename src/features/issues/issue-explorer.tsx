@@ -13,6 +13,8 @@ import type { Prediction } from "../sentiment/protocol";
 import type { IssueGroup } from "./clustering";
 import { groupingDefaults } from "./use-issues";
 import { groupingName } from "../prioritization/priority-detail";
+import { issueTrend, trendContext, type IssueTrend } from "./trends";
+import { TrendDetail } from "./trend-view";
 import { GROUPING_PRESETS, LIMIT, MODEL_ID, MODEL_REVISION } from "./protocol";
 
 const status = {
@@ -49,9 +51,9 @@ function Evidence({ records, predictions, similarities }: {
   );
 }
 
-function GroupCard({ group, records, representative, predictions, potential }: {
+function GroupCard({ group, records, representative, predictions, potential, trend }: {
   group: IssueGroup; records: FeedbackRecord[]; representative: FeedbackRecord;
-  predictions: Map<string, Prediction>; potential: boolean;
+  predictions: Map<string, Prediction>; potential: boolean; trend: IssueTrend;
 }) {
   const [open, setOpen] = useState(false);
   const mix = { Negative: 0, Neutral: 0, Positive: 0 };
@@ -67,6 +69,7 @@ function GroupCard({ group, records, representative, predictions, potential }: {
       <h3>{excerpt}{excerpt.length < representative.text.length ? "…" : ""}</h3>
       <p>{records.length} supporting reviews · Mean pairwise similarity {group.cohesion.toFixed(3)}</p>
       <p className="import-note">{covered ? `Sentiment coverage ${covered}/${records.length} · ${mix.Negative} negative · ${mix.Neutral} neutral · ${mix.Positive} positive` : "Sentiment unavailable"}</p>
+      <TrendDetail trend={trend} />
       {mix.Positive > 0 && mix.Negative > 0 && (
         <p className="issue-caution">Mixed sentiment. Reviews may describe different experiences. Compare the evidence.</p>
       )}
@@ -101,15 +104,17 @@ function DiscoveryPanel() {
   const query = search.trim().toLowerCase();
   const matching = (record: FeedbackRecord) => record.text.toLowerCase().includes(query);
   const recordsFor = (ids: string[]) => ids.map((id) => lookup.get(id)!).sort((a, b) => a.originalRow - b.originalRow);
+  const trendScope = trendContext(analysis.embeddings.map(({ id }) => lookup.get(id)?.date ?? null));
   const groups = result?.groups.map((group) => {
     const records = recordsFor(group.feedbackIds);
+    const trend = issueTrend(records.map(({ date }) => date), trendScope);
     // A strict majority of all members must have an available Negative prediction.
     const potential = records.filter((record) => predictions.get(record.id)?.label === "Negative").length > records.length / 2;
-    return { group, records, potential, representative: lookup.get(group.representativeId)! };
+    return { group, records, potential, trend, representative: lookup.get(group.representativeId)! };
   }) ?? [];
-  const shown = groups.filter(({ records, potential }) =>
+  const shown = groups.filter(({ records, potential, trend }) =>
     records.length >= minimum && records.some(matching) &&
-    (filter === "all" || filter === (potential ? "potential" : "themes")));
+    (filter === "all" || (filter === "rising" ? trend.status === "rising" : filter === (potential ? "potential" : "themes"))));
   const singletons = recordsFor(result?.ungrouped ?? []).filter(matching);
   const embedded = analysis.embeddings.length;
   const preset = method === "average-link-v1" ? GROUPING_PRESETS.find((option) => option.threshold === threshold) : undefined;
@@ -154,11 +159,14 @@ function DiscoveryPanel() {
           <p className="import-note">{preset ? `${preset.label} grouping · ` : ""}{groupingName(method)} · Cutoff {threshold.toFixed(2)}</p>
           {method === "average-link-v1" && <p className="issue-caution">Average-link groups more paraphrases, but it can also merge different topics. Review the supporting evidence before treating a group as one problem.</p>}
           <dl className="quality-stats">
-            {[["Recurring groups", groups.length], ["Grouped records", embedded - result.ungrouped.length], ["Unassigned records", result.ungrouped.length], ["Potential issues", groups.filter(({ potential }) => potential).length]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            {[["Recurring groups", groups.length], ["Grouped records", embedded - result.ungrouped.length], ["Unassigned records", result.ungrouped.length], ["Potential issues", groups.filter(({ potential }) => potential).length], ["Rising issues", groups.filter(({ trend }) => trend.status === "rising").length]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
           <p className="import-note" role="status" aria-live="polite"><strong>{result.ungrouped.length} of {embedded} analysed reviews ({Math.round(result.ungrouped.length / embedded * 100)}%) are not in any group.</strong>{" "}
             {result.ungrouped.length / embedded > 0.4 && preset?.key !== "broad" ? "Try Broad grouping to group more of them, or read them under Unassigned Feedback." : "They are listed under Unassigned Feedback."}</p>
           <p className="import-note">A recurring group needs at least two reviews. A group is marked as a potential issue when more than half of all members have negative sentiment predictions. Use the original reviews to judge whether the group describes a problem.</p>
+          <p className="import-note">{trendScope.ok
+            ? `Trends compare the latest ${trendScope.unit.name} of dated feedback (to ${trendScope.anchor}) with the ${trendScope.unit.name} before. An issue is Rising or Falling only when its share of all feedback changed by more than chance would explain (95% confidence) and it has at least five dated reviews across both periods. Bars show reviews per ${trendScope.unit.name}, oldest first.`
+            : `Trends unavailable. ${trendScope.reason}`}</p>
           {method === "average-link-v1" && <fieldset className="grouping-presets">
             <legend>Grouping</legend>
             {GROUPING_PRESETS.map((option) => <label key={option.key}>
@@ -171,7 +179,7 @@ function DiscoveryPanel() {
           </fieldset>}
           <div className="preview-controls">
             <label>Group type<select value={filter} onChange={(event) => setFilter(event.target.value)}>
-              <option value="all">All groups</option><option value="potential">Potential issues</option><option value="themes">Other recurring themes</option><option value="ungrouped">Unassigned Feedback</option>
+              <option value="all">All groups</option><option value="potential">Potential issues</option><option value="themes">Other recurring themes</option><option value="rising">Rising issues</option><option value="ungrouped">Unassigned Feedback</option>
             </select></label>
             <label>Minimum group size<select value={minimum} disabled={filter === "ungrouped"} onChange={(event) => setMinimum(Number(event.target.value))}>
               {[2, 3, 5, 10].map((value) => <option key={value} value={value}>{value}</option>)}
