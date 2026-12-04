@@ -4,6 +4,8 @@
 
 Soochana is a customer feedback intelligence workspace for product managers, product and business analysts, customer experience and operations teams, and founders. Reviews and support tickets often arrive in separate tools and describe the same problem in different words. Soochana aims to bring that feedback together and help teams decide what to investigate, with links back to the original evidence.
 
+**[Read the one-page case study](docs/case-study.md)**: the problem, key product decisions, what an audit found, and how the fixes were measured on unseen data.
+
 Soochana means a clue, indication, or signal. Earlier milestone reports use the former name, VoiceLoop.
 
 ## Portfolio demo
