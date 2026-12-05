@@ -91,9 +91,11 @@ function DiscoveryPanel() {
   if (!dataset) {
     return <><EmptyState icon={Compass} title="Import feedback to discover groups">
       <p>Upload and confirm a CSV in Feedback Analysis to explore recurring themes and their supporting reviews.</p>
-      <Link className="import-button import-primary mt-3" href="/feedback">Go to Feedback Analysis</Link>
-      <Link className="import-button mt-3" href="/feedback#demo">Try Demo Dataset</Link>
-      <PreparedDemoButton />
+      <div className="import-actions">
+        <Link className="import-button import-primary" href="/feedback">Go to Feedback Analysis</Link>
+        <Link className="import-button" href="/feedback#demo">Try Demo Dataset</Link>
+        <PreparedDemoButton />
+      </div>
     </EmptyState><IssueManagement /></>;
   }
 
