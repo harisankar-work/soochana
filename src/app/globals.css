@@ -289,6 +289,7 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .icon-tile { @apply grid size-9 shrink-0 place-items-center rounded-lg; background: var(--tint); color: var(--accent); }
 .empty-state { @apply flex items-start gap-3; }
 .empty-state p { @apply max-w-prose; }
+.empty-state + .panel { @apply mt-4; }
 .factors ul { @apply mt-3 list-disc space-y-2 pl-5 text-sm; color: var(--muted); }
 
 .feedback-import { @apply grid min-w-0 gap-4; }
@@ -313,7 +314,15 @@ main { @apply mx-auto w-full min-w-0 max-w-[72rem] px-4 pt-6 pb-16 sm:px-8 lg:px
 .import-sources textarea { font-family: ui-monospace, monospace; font-size: 0.8125rem; }
 .import-sources .import-button { justify-self: start; }
 
-.import-actions { @apply flex flex-wrap items-center gap-2; }
+/* Button rows: one shared rhythm everywhere, stacked full width on phones */
+.import-actions { @apply flex flex-wrap items-center gap-3; }
+.empty-state .import-actions { @apply mt-5; }
+@media (max-width: 639px) {
+  .empty-state .import-actions, .import-panel > .import-actions { @apply flex-col items-stretch; }
+}
+/* The prepared-demo button sits in rows as a plain item; its confirm and error take a full line */
+.prepared-demo { display: contents; }
+.prepared-demo > .priority-confirm, .prepared-demo > .import-error { flex-basis: 100%; }
 .import-button { @apply inline-flex min-h-10 max-w-full items-center justify-center rounded-lg border px-3.5 py-2 text-sm leading-snug font-semibold; border-color: var(--border); background: var(--surface); color: var(--accent); }
 .import-primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .import-danger { border-color: var(--danger); background: var(--danger); color: var(--on-danger); }

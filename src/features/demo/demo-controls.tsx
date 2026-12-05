@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useFeedbackSession } from "../feedback/session";
 
-export function PreparedDemoButton({ label = "Explore completed demo", className = "import-button import-primary" }: {
+export function PreparedDemoButton({ label = "Explore completed demo", className = "import-button" }: {
   label?: string; className?: string;
 }) {
   const { dataset, prioritization, loadPreparedDemo } = useFeedbackSession();
@@ -20,7 +20,7 @@ export function PreparedDemoButton({ label = "Explore completed demo", className
     finally { setLoading(false); }
   }
 
-  return <div>
+  return <div className="prepared-demo">
     <button type="button" className={className} disabled={loading} onClick={() => {
       if (dataset || prioritization.candidates.length || prioritization.draft) setConfirming(true);
       else void load();
