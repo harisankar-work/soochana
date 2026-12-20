@@ -1,1 +1,1 @@
-5,000 customer reviews, grouped into recurring problems in about 8 seconds. Every issue links back to the actual reviews behind it, and it runs entirely in your browser. Free, no sign-up: soochana.vercel.app
+Soochana groups customer feedback from a CSV or a public Google Sheets link into recurring problems, ranks them, and exports the top ones as Jira-ready tickets. In testing, grouping 5,000 reviews took about 8 seconds. Free, no sign-up, runs in your browser: soochana.vercel.app
