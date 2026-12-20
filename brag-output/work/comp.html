@@ -1,0 +1,68 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#f4f7f9;font-family:Inter,system-ui,sans-serif;color:#141c21}
+#stage{position:absolute;inset:0;background:
+ radial-gradient(900px 700px at 15% 10%,rgb(4 111 135/.13),transparent 60%),
+ radial-gradient(900px 700px at 90% 95%,rgb(79 154 124/.12),transparent 60%),#f4f7f9}
+.scene{position:absolute;inset:0;display:none}
+.t{position:absolute;font-weight:800;letter-spacing:-.035em;line-height:1.02}
+.win{position:absolute;background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 0 0 1px rgb(0 0 0/.07),0 40px 90px -30px rgb(20 28 33/.35),0 8px 24px -8px rgb(20 28 33/.12)}
+.win img{position:absolute;max-width:none}
+.pill{position:absolute;padding:14px 26px;border-radius:999px;background:#e7f4f9;color:#005a70;font-weight:700;font-size:30px;white-space:nowrap}
+.cap{position:absolute;font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:76px}
+.sub{position:absolute;font-weight:500;font-size:34px;color:#4a545b;line-height:1.3}
+.acc{color:#046f87}
+.tag{position:absolute;font-size:22px;font-weight:600;color:#616a71;left:60px;bottom:40px}
+.chip{position:absolute;padding:12px 22px;border-radius:14px;background:#fff;border:2px solid #dfe3e6;font-weight:700;font-size:28px;color:#046f87;white-space:nowrap;box-shadow:0 8px 20px -10px rgb(20 28 33/.25)}
+.hl,#hl{position:absolute;border:5px solid #046f87;border-radius:12px;background:rgb(4 111 135/.08);display:none}
+.logo{position:absolute;display:flex;align-items:center;gap:18px;font-weight:800;font-size:44px;letter-spacing:-.02em}
+.logo i{display:block;width:64px;height:64px;border-radius:16px;background:#141c21;position:relative}
+.logo i b{position:absolute;bottom:20px;width:5px;background:#fff;border-radius:3px}
+</style></head><body><div id="stage">
+<!-- S1 hook -->
+<div class="scene" id="s1">
+ <div class="t" id="h1" style="left:130px;top:290px;font-size:190px">5,000 reviews.</div>
+ <div class="t acc" id="h2" style="left:130px;top:510px;font-size:120px">Sorted into recurring problems.</div>
+ <div class="t" id="h3" style="left:130px;top:700px;font-size:190px">In ~8 seconds.</div>
+</div>
+<!-- S2 reveal -->
+<div class="scene" id="s2">
+ <div class="logo" id="lg" style="left:312px;top:64px"><i><b style="left:14px;height:18px;bottom:23px"></b><b style="left:23px;height:30px;bottom:17px"></b><b style="left:32px;height:22px;bottom:21px"></b><b style="left:41px;height:34px;bottom:15px"></b><b style="left:50px;height:16px;bottom:24px"></b></i>Soochana</div>
+ <div class="win" id="rw" style="left:312px;top:170px;width:1296px;height:700px"><img id="rimg" src="A-home.png"></div>
+ <div class="pill" id="rp" style="left:312px;top:915px">Runs in your browser · nothing uploaded</div>
+</div>
+<!-- S3 evidence -->
+<div class="scene" id="s3">
+ <div class="cap" id="c3" style="left:110px;top:200px;width:640px">Every issue links back to <span class="acc">the real reviews.</span></div>
+ <div class="sub" id="u3" style="left:110px;top:560px;width:600px">Show engineers the evidence, not just “users are unhappy”.</div>
+ <div class="chip" id="k3" style="left:110px;top:760px">21 supporting reviews</div>
+ <div class="win" id="w3" style="left:800px;top:130px;width:1040px;height:820px"><img id="i3" src="B-evidence.png"></div>
+ <div id="hl3" class="hl"></div>
+ <div class="tag">Demo uses synthetic reviews</div>
+</div>
+<!-- S4 ranked -->
+<div class="scene" id="s4">
+ <div class="cap" id="c4" style="left:110px;top:200px;width:640px">Ranked by a score <span class="acc">you can explain.</span></div>
+ <div class="sub" id="u4" style="left:110px;top:560px;width:600px">Review count, severity, business impact and evidence confidence.</div>
+ <div class="win" id="w4" style="left:800px;top:230px;width:1040px;height:610px"><img id="i4" src="C2-ranked.png"></div>
+ <div id="hl" class="hl"></div>
+ <div class="tag">Demo uses synthetic reviews and illustrative assessments</div>
+</div>
+<!-- S5 export -->
+<div class="scene" id="s5">
+ <div class="cap" id="c5" style="left:110px;top:170px;width:640px">Jira tickets. <span class="acc">Slack summary.</span> One click.</div>
+ <div class="chip" id="k5a" style="left:110px;top:620px">Jira import CSV</div>
+ <div class="chip" id="k5b" style="left:110px;top:710px">Linear · Asana · Notion · Trello</div>
+ <div class="chip" id="k5c" style="left:110px;top:800px">Slack · Teams · email</div>
+ <div class="win" id="w5" style="left:800px;top:190px;width:1040px;height:700px"><img id="i5" src="D-slack.png"></div>
+ <div class="tag">Demo uses synthetic reviews</div>
+</div>
+<!-- S6 outro -->
+<div class="scene" id="s6">
+ <div class="t" id="o1" style="left:0;width:1920px;text-align:center;top:190px;font-size:150px">Free. No sign-up.</div>
+ <div class="t acc" id="o2" style="left:0;width:1920px;text-align:center;top:360px;font-size:104px">Nothing leaves your browser.</div>
+ <div id="o3" style="position:absolute;left:0;width:1920px;text-align:center;top:560px;font-size:42px;font-weight:600;color:#4a545b">Sentiment accuracy <b style="color:#141c21">81% → 100%</b> once star ratings are used*</div>
+ <div class="pill" id="o4" style="left:610px;top:700px;font-size:56px;padding:26px 56px;background:#046f87;color:#fff">soochana.vercel.app</div>
+ <div class="tag" id="o5" style="left:0;width:1920px;text-align:center;bottom:46px">*Small test set. Says so when the data is too thin to call a trend.</div>
+</div>
+</div><script src="timeline.js"></script></body></html>
