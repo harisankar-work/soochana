@@ -10,7 +10,7 @@ function render(t){
  for(const [id,a,b] of SC){const e=$(id);const on=t>=a&&t<b;e.style.display=on?'block':'none';
   if(on){const o=Math.min(1,(t-a)/.12+ (a===0?9:0)),x=1-clamp((t-(b-.2))/.2);e.style.opacity=Math.min(o,x);}}
  // S1
- enter('h1',t,0.0,.5);enter('h2',t,1.0,.5);enter('h3',t,2.0,.5);
+ enter('f1',t,2.3,.5,10);enter('h1',t,0.0,.5);enter('h2',t,1.0,.5);enter('h3',t,2.0,.5);
  // S2
  const t2=t-3; enter('lg',t,3.05,.5,-30); winIn('rw',t,3.2); enter('rp',t,4.0,.5,30);
  place('rimg',1103,238,2145,1296,0);
