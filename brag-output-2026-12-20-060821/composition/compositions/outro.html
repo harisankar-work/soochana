@@ -1,0 +1,65 @@
+<template>
+  <style>
+#outro{position:absolute;inset:0;overflow:hidden;background:#0f1417;font-family:Inter,sans-serif;color:#e8edf0}
+#outro .bg{position:absolute;inset:0;background:radial-gradient(1000px 760px at 14% 8%,rgba(79,179,204,.16),rgba(79,179,204,0) 62%),radial-gradient(900px 700px at 92% 96%,rgba(95,179,145,.09),rgba(95,179,145,0) 60%)}
+#outro .t{position:absolute;font-weight:900;letter-spacing:-.035em;line-height:1.02;white-space:nowrap}
+#outro .w{display:inline-block}
+#outro .win{position:absolute;background:#182024;border-radius:26px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.09),0 40px 90px -30px rgba(0,0,0,.8)}
+#outro .win img{position:absolute;max-width:none}
+#outro .glow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(79,179,204,.30),rgba(79,179,204,0));opacity:.4}
+#outro .pill{position:absolute;padding:14px 26px;border-radius:999px;background:#12323b;color:#7cc8db;font-weight:700;font-size:30px;white-space:nowrap}
+#outro .cap{position:absolute;font-weight:900;letter-spacing:-.03em;line-height:1.05;font-size:76px}
+#outro .sub{position:absolute;font-weight:400;font-size:34px;color:#a9b3b9;line-height:1.3}
+#outro .acc{color:#4fb3cc}
+#outro .tag{position:absolute;font-size:28px;font-weight:400;color:#a9b3b9;left:110px;bottom:56px;white-space:nowrap}
+#outro .chip{position:absolute;padding:12px 22px;border-radius:14px;background:#182024;border:2px solid #2a3439;font-weight:700;font-size:30px;color:#7cc8db;white-space:nowrap}
+#outro .hl{position:absolute;border:5px solid #4fb3cc;border-radius:12px;background:rgba(79,179,204,.12);opacity:0}
+#outro .logo{position:absolute;display:flex;align-items:center;gap:20px;font-weight:700;font-size:48px;letter-spacing:-.02em;white-space:nowrap}
+#outro .logo img{width:68px;height:68px}
+
+#outro #flood{position:absolute;inset:0;background:#12323b}
+#outro #lg6{left:50%;top:90px;transform-origin:50% 50%}
+#outro #lg6 img{width:96px;height:96px}
+#outro #lg6{font-size:68px}
+#outro #o1{left:0;width:1920px;text-align:center;top:250px;font-size:140px}
+#outro #o2{left:0;width:1920px;text-align:center;top:420px;font-size:96px}
+#outro #o4{left:50%;top:600px;font-size:56px;padding:24px 56px;background:#4fb3cc;color:#061317}
+#outro #o3{position:absolute;left:0;width:1920px;text-align:center;top:790px;font-size:42px;font-weight:400;color:#a9b3b9}
+#outro #o3 b{color:#e8edf0;font-weight:700}
+#outro #o5{left:0;width:1920px;text-align:center;bottom:56px;font-size:30px}
+#outro #cr{position:absolute;right:40px;bottom:16px;font-size:16px;color:#7d888f}
+</style>
+  <div id="outro" data-composition-id="outro" data-width="1920" data-height="1080">
+    <div class="bg"></div>
+
+    <div id="flood"></div>
+    <div class="logo" id="lg6"><img src="assets/img/soochana.svg" alt="">Soochana</div>
+    <div class="t" id="o1">Free. No sign-up.</div>
+    <div class="t acc" id="o2">Nothing leaves your browser.</div>
+    <div class="pill" id="o4">soochana.vercel.app</div>
+    <div id="o3">Sentiment accuracy <b>81% → 100%</b> once star ratings are used*</div>
+    <div class="tag" id="o5">*Measured on a small test set.</div>
+
+  </div>
+  <script>
+    (function(){
+
+function glow(tl,sel,t0,t1,abs){var E=window.SOOCHANA_ENV;if(!E)return;for(var t=t0;t<t1;t+=0.1){var i=Math.min(E.v.length-1,Math.round((abs+t)*E.hz));tl.to(sel,{opacity:0.25+0.6*E.v[i],duration:0.1,ease:"none"},t);}}
+function words(sel){document.querySelectorAll(sel).forEach(function(el){el.innerHTML=el.innerHTML;});}
+
+    var tl = gsap.timeline({ paused: true });
+
+    // colour flood out: tint ground clears to the page ground
+    tl.fromTo("#flood",{opacity:1},{opacity:0,duration:0.45,ease:"power2.inOut"},0.05);
+    // beat-locked: 18.56s abs -> 0 local (logo slam)
+    tl.fromTo("#lg6",{xPercent:-50,opacity:0,scale:1.25,filter:"blur(10px)"},{xPercent:-50,opacity:1,scale:1,filter:"blur(0px)",duration:0.4,ease:"expo.out"},0);
+    tl.fromTo("#o1",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.2,ease:"power4.out"},0.55);  // beat 19.10
+    tl.fromTo("#o2",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.2,ease:"power4.out"},1.10);  // beat 19.66
+    tl.fromTo("#o4",{xPercent:-50,opacity:0,y:30},{xPercent:-50,opacity:1,y:0,duration:0.45,ease:"expo.out"},1.64);      // beat 20.19
+    tl.fromTo("#o3",{opacity:0,color:"#4a555c"},{opacity:1,color:"#a9b3b9",duration:0.3,ease:"power2.out"},1.9);
+    tl.fromTo("#o5",{opacity:0},{opacity:1,duration:0.3},1.95);
+
+    window.__timelines["outro"] = tl;
+    })();
+  </script>
+</template>

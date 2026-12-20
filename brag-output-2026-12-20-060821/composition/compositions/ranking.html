@@ -1,0 +1,68 @@
+<template>
+  <style>
+#ranking{position:absolute;inset:0;overflow:hidden;background:#0f1417;font-family:Inter,sans-serif;color:#e8edf0}
+#ranking .bg{position:absolute;inset:0;background:radial-gradient(1000px 760px at 14% 8%,rgba(79,179,204,.16),rgba(79,179,204,0) 62%),radial-gradient(900px 700px at 92% 96%,rgba(95,179,145,.09),rgba(95,179,145,0) 60%)}
+#ranking .t{position:absolute;font-weight:900;letter-spacing:-.035em;line-height:1.02;white-space:nowrap}
+#ranking .w{display:inline-block}
+#ranking .win{position:absolute;background:#182024;border-radius:26px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.09),0 40px 90px -30px rgba(0,0,0,.8)}
+#ranking .win img{position:absolute;max-width:none}
+#ranking .glow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(79,179,204,.30),rgba(79,179,204,0));opacity:.4}
+#ranking .pill{position:absolute;padding:14px 26px;border-radius:999px;background:#12323b;color:#7cc8db;font-weight:700;font-size:30px;white-space:nowrap}
+#ranking .cap{position:absolute;font-weight:900;letter-spacing:-.03em;line-height:1.05;font-size:76px}
+#ranking .sub{position:absolute;font-weight:400;font-size:34px;color:#a9b3b9;line-height:1.3}
+#ranking .acc{color:#4fb3cc}
+#ranking .tag{position:absolute;font-size:28px;font-weight:400;color:#a9b3b9;left:110px;bottom:56px;white-space:nowrap}
+#ranking .chip{position:absolute;padding:12px 22px;border-radius:14px;background:#182024;border:2px solid #2a3439;font-weight:700;font-size:30px;color:#7cc8db;white-space:nowrap}
+#ranking .hl{position:absolute;border:5px solid #4fb3cc;border-radius:12px;background:rgba(79,179,204,.12);opacity:0}
+#ranking .logo{position:absolute;display:flex;align-items:center;gap:20px;font-weight:700;font-size:48px;letter-spacing:-.02em;white-space:nowrap}
+#ranking .logo img{width:68px;height:68px}
+
+#ranking #c4{left:110px;top:110px;font-size:84px}
+#ranking #u4{left:110px;top:230px;width:1500px}
+#ranking #w4{left:110px;top:470px;width:1700px;height:404.9px}
+#ranking #i4{width:1700px;left:0;top:0}
+#ranking #rg4{left:260px;top:220px;width:1400px;height:900px}
+</style>
+  <div id="ranking" data-composition-id="ranking" data-width="1920" data-height="1080">
+    <div class="bg"></div>
+
+    <div class="glow" data-layout-ignore id="rg4"></div>
+    <div class="cap" id="c4">Ranked by a score <span class="acc">you can explain.</span></div>
+    <div class="sub" id="u4">Review count, severity, business impact and evidence confidence, each weighted.</div>
+    <div class="win" data-layout-allow-overflow id="w4"><img id="i4" src="assets/img/C3-ranked.png" alt=""></div>
+    <div class="hl" id="col" style="left:1407.8px;top:474.0px;width:103.8px;height:396.9px"></div>
+    <div class="hl" id="r0" style="left:116px;top:510.3px;width:1688px;height:90.6px"></div>
+    <div class="hl" id="r1" style="left:116px;top:600.9px;width:1688px;height:90.0px"></div>
+    <div class="hl" id="r2" style="left:116px;top:690.9px;width:1688px;height:91.7px"></div>
+    <div class="tag" id="t4">Demo: 100 synthetic reviews · illustrative assessments</div>
+
+  </div>
+  <script>
+    (function(){
+
+function glow(tl,sel,t0,t1,abs){var E=window.SOOCHANA_ENV;if(!E)return;for(var t=t0;t<t1;t+=0.1){var i=Math.min(E.v.length-1,Math.round((abs+t)*E.hz));tl.to(sel,{opacity:0.25+0.6*E.v[i],duration:0.1,ease:"none"},t);}}
+function words(sel){document.querySelectorAll(sel).forEach(function(el){el.innerHTML=el.innerHTML;});}
+
+    var tl = gsap.timeline({ paused: true });
+
+    // whip arrival from the right
+    tl.fromTo("#c4",{opacity:0,x:240,filter:"blur(10px)"},{opacity:1,x:0,filter:"blur(0px)",duration:0.35,ease:"expo.out"},0);
+    tl.fromTo("#w4",{opacity:0,x:300,filter:"blur(10px)"},{opacity:1,x:0,filter:"blur(0px)",duration:0.45,ease:"expo.out"},0.06);
+    tl.fromTo("#u4",{opacity:0,color:"#4a555c"},{opacity:1,color:"#a9b3b9",duration:0.25,ease:"power2.out"},0.55);
+    tl.fromTo("#t4",{opacity:0},{opacity:1,duration:0.3},0.5);
+    // Score column at beat 12.02 abs -> 1.09 local
+    tl.fromTo("#col",{opacity:0},{opacity:1,duration:0.18,ease:"power2.out"},1.09);
+    tl.to("#col",{opacity:0,duration:0.2},2.1);
+    // beat-locked: row 1 at 13.11 abs -> 2.18 local; rows 2,3 on the next beats 13.64, 14.20
+    [2.18,2.71,3.27].forEach(function(t,i){
+      tl.fromTo("#r"+i,{opacity:0},{opacity:1,duration:0.15,ease:"power2.out"},t);
+      if(i<2) tl.to("#r"+i,{opacity:0,duration:0.12},t+0.5);
+    });
+    glow(tl,"#rg4",0,4.2,10.93);
+    // exit: dip (darken) then cut
+    tl.to(["#c4","#u4","#w4","#t4","#r2"],{opacity:0.45,duration:0.1,ease:"none"},4.24);
+
+    window.__timelines["ranking"] = tl;
+    })();
+  </script>
+</template>

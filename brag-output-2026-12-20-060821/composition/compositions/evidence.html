@@ -1,0 +1,68 @@
+<template>
+  <style>
+#evidence{position:absolute;inset:0;overflow:hidden;background:#0f1417;font-family:Inter,sans-serif;color:#e8edf0}
+#evidence .bg{position:absolute;inset:0;background:radial-gradient(1000px 760px at 14% 8%,rgba(79,179,204,.16),rgba(79,179,204,0) 62%),radial-gradient(900px 700px at 92% 96%,rgba(95,179,145,.09),rgba(95,179,145,0) 60%)}
+#evidence .t{position:absolute;font-weight:900;letter-spacing:-.035em;line-height:1.02;white-space:nowrap}
+#evidence .w{display:inline-block}
+#evidence .win{position:absolute;background:#182024;border-radius:26px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.09),0 40px 90px -30px rgba(0,0,0,.8)}
+#evidence .win img{position:absolute;max-width:none}
+#evidence .glow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(79,179,204,.30),rgba(79,179,204,0));opacity:.4}
+#evidence .pill{position:absolute;padding:14px 26px;border-radius:999px;background:#12323b;color:#7cc8db;font-weight:700;font-size:30px;white-space:nowrap}
+#evidence .cap{position:absolute;font-weight:900;letter-spacing:-.03em;line-height:1.05;font-size:76px}
+#evidence .sub{position:absolute;font-weight:400;font-size:34px;color:#a9b3b9;line-height:1.3}
+#evidence .acc{color:#4fb3cc}
+#evidence .tag{position:absolute;font-size:28px;font-weight:400;color:#a9b3b9;left:110px;bottom:56px;white-space:nowrap}
+#evidence .chip{position:absolute;padding:12px 22px;border-radius:14px;background:#182024;border:2px solid #2a3439;font-weight:700;font-size:30px;color:#7cc8db;white-space:nowrap}
+#evidence .hl{position:absolute;border:5px solid #4fb3cc;border-radius:12px;background:rgba(79,179,204,.12);opacity:0}
+#evidence .logo{position:absolute;display:flex;align-items:center;gap:20px;font-weight:700;font-size:48px;letter-spacing:-.02em;white-space:nowrap}
+#evidence .logo img{width:68px;height:68px}
+
+#evidence #c3{left:110px;top:200px;width:640px;white-space:normal}
+#evidence #u3{left:110px;top:560px;width:600px}
+#evidence #k3{left:110px;top:760px}
+#evidence #w3{left:800px;top:130px;width:1040px;height:820px}
+#evidence #i3{width:1982.9px;left:-602.6px;top:-294.3px}
+#evidence #eg{left:620px;top:-60px;width:1400px;height:1200px}
+</style>
+  <div id="evidence" data-composition-id="evidence" data-width="1920" data-height="1080">
+    <div class="bg"></div>
+
+    <div class="glow" data-layout-ignore id="eg"></div>
+    <div class="cap" id="c3">Every issue links back to <span class="acc">the real reviews.</span></div>
+    <div class="sub" id="u3">Show engineers the evidence, not just “users are unhappy”.</div>
+    <div class="chip" id="k3">21 supporting reviews</div>
+    <div class="win" data-layout-allow-overflow id="w3"><img id="i3" src="assets/img/B-evidence.png" alt=""></div>
+    <div class="hl" id="e0" style="left:808px;top:570.5px;width:1024px;height:59.2px"></div>
+    <div class="hl" id="e1" style="left:808px;top:629.7px;width:1024px;height:59.2px"></div>
+    <div class="hl" id="e2" style="left:808px;top:688.9px;width:1024px;height:58.5px"></div>
+    <div class="tag" id="t3">Demo: 100 synthetic reviews</div>
+
+  </div>
+  <script>
+    (function(){
+
+function glow(tl,sel,t0,t1,abs){var E=window.SOOCHANA_ENV;if(!E)return;for(var t=t0;t<t1;t+=0.1){var i=Math.min(E.v.length-1,Math.round((abs+t)*E.hz));tl.to(sel,{opacity:0.25+0.6*E.v[i],duration:0.1,ease:"none"},t);}}
+function words(sel){document.querySelectorAll(sel).forEach(function(el){el.innerHTML=el.innerHTML;});}
+
+    var tl = gsap.timeline({ paused: true });
+
+    // window lands first (carried in from the left), copy follows
+    tl.fromTo("#w3",{opacity:0,x:-260,scale:0.9,filter:"blur(6px)"},{opacity:1,x:0,scale:1,filter:"blur(0px)",duration:0.55,ease:"expo.out"},0);
+    tl.fromTo("#c3",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.2,ease:"power4.out"},0.2);
+    tl.fromTo("#u3",{opacity:0,color:"#4a555c"},{opacity:1,color:"#a9b3b9",duration:0.25,ease:"power2.out"},0.9);
+    tl.fromTo("#t3",{opacity:0},{opacity:1,duration:0.3},0.4);
+    // beat-locked: 8.74s abs -> 2.18 local (chip lands)
+    tl.fromTo("#k3",{opacity:0,y:24,scale:0.9},{opacity:1,y:0,scale:1,duration:0.4,ease:"back.out(1.6)"},2.18);
+    // beat-grid: rows on every other beat 8.19, 9.29, 10.37 abs -> 1.63, 2.73, 3.81 local (accents)
+    [1.63,2.73,3.81].forEach(function(t,i){
+      tl.fromTo("#e"+i,{opacity:0},{opacity:1,duration:0.15,ease:"power2.out"},t);
+      if(i<2) tl.to("#e"+i,{opacity:0,duration:0.15,ease:"power2.in"},t+1.0);
+    });
+    glow(tl,"#eg",0,4.2,6.56);
+    // exit: whip left
+    tl.to(["#c3","#u3","#k3","#t3","#w3","#e2"],{x:-300,opacity:0,filter:"blur(10px)",duration:0.2,ease:"power3.in"},4.15);
+
+    window.__timelines["evidence"] = tl;
+    })();
+  </script>
+</template>

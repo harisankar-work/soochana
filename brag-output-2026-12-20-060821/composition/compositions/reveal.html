@@ -1,0 +1,55 @@
+<template>
+  <style>
+#reveal{position:absolute;inset:0;overflow:hidden;background:#0f1417;font-family:Inter,sans-serif;color:#e8edf0}
+#reveal .bg{position:absolute;inset:0;background:radial-gradient(1000px 760px at 14% 8%,rgba(79,179,204,.16),rgba(79,179,204,0) 62%),radial-gradient(900px 700px at 92% 96%,rgba(95,179,145,.09),rgba(95,179,145,0) 60%)}
+#reveal .t{position:absolute;font-weight:900;letter-spacing:-.035em;line-height:1.02;white-space:nowrap}
+#reveal .w{display:inline-block}
+#reveal .win{position:absolute;background:#182024;border-radius:26px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.09),0 40px 90px -30px rgba(0,0,0,.8)}
+#reveal .win img{position:absolute;max-width:none}
+#reveal .glow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(79,179,204,.30),rgba(79,179,204,0));opacity:.4}
+#reveal .pill{position:absolute;padding:14px 26px;border-radius:999px;background:#12323b;color:#7cc8db;font-weight:700;font-size:30px;white-space:nowrap}
+#reveal .cap{position:absolute;font-weight:900;letter-spacing:-.03em;line-height:1.05;font-size:76px}
+#reveal .sub{position:absolute;font-weight:400;font-size:34px;color:#a9b3b9;line-height:1.3}
+#reveal .acc{color:#4fb3cc}
+#reveal .tag{position:absolute;font-size:28px;font-weight:400;color:#a9b3b9;left:110px;bottom:56px;white-space:nowrap}
+#reveal .chip{position:absolute;padding:12px 22px;border-radius:14px;background:#182024;border:2px solid #2a3439;font-weight:700;font-size:30px;color:#7cc8db;white-space:nowrap}
+#reveal .hl{position:absolute;border:5px solid #4fb3cc;border-radius:12px;background:rgba(79,179,204,.12);opacity:0}
+#reveal .logo{position:absolute;display:flex;align-items:center;gap:20px;font-weight:700;font-size:48px;letter-spacing:-.02em;white-space:nowrap}
+#reveal .logo img{width:68px;height:68px}
+
+#reveal #lg{left:312px;top:66px}
+#reveal #rw{left:312px;top:160px;width:1296px;height:740px}
+#reveal #rimg{width:2320.1px;left:-666.4px;top:-102.7px}
+#reveal #rg{left:160px;top:20px;width:1600px;height:1000px}
+#reveal #rp{left:312px;top:935px}
+</style>
+  <div id="reveal" data-composition-id="reveal" data-width="1920" data-height="1080">
+    <div class="bg"></div>
+
+    <div class="glow" data-layout-ignore id="rg"></div>
+    <div class="logo" id="lg"><img src="assets/img/soochana.svg" alt="">Soochana</div>
+    <div class="win" data-layout-allow-overflow id="rw"><img id="rimg" src="assets/img/A-home.png" alt=""></div>
+    <div class="pill" id="rp">CSV or public Google Sheets link</div>
+
+  </div>
+  <script>
+    (function(){
+
+function glow(tl,sel,t0,t1,abs){var E=window.SOOCHANA_ENV;if(!E)return;for(var t=t0;t<t1;t+=0.1){var i=Math.min(E.v.length-1,Math.round((abs+t)*E.hz));tl.to(sel,{opacity:0.25+0.6*E.v[i],duration:0.1,ease:"none"},t);}}
+function words(sel){document.querySelectorAll(sel).forEach(function(el){el.innerHTML=el.innerHTML;});}
+
+    var tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#lg",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.2,ease:"power4.out"},0.05);
+    tl.fromTo("#rw",{opacity:0,y:120,scale:0.94},{opacity:1,y:0,scale:1,duration:0.6,ease:"expo.out"},0.12);
+    tl.fromTo("#rimg",{y:0},{y:-30,duration:2.5,ease:"power1.inOut"},0.2);
+    tl.fromTo("#rp",{opacity:0,filter:"blur(6px)"},{opacity:1,filter:"blur(0px)",duration:0.2,ease:"power3.out"},0.6);
+    glow(tl,"#rg",0,2.6,3.82);
+    // exit: window carries right and shrinks toward the next scene's window slot
+    tl.to(["#lg","#rp"],{opacity:0,filter:"blur(8px)",duration:0.16,ease:"power3.in"},2.5);
+    tl.to("#rw",{x:420,scale:0.82,opacity:0,filter:"blur(6px)",duration:0.24,ease:"power3.in"},2.48);
+
+    window.__timelines["reveal"] = tl;
+    })();
+  </script>
+</template>

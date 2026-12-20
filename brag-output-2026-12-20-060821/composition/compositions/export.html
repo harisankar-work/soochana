@@ -1,0 +1,62 @@
+<template>
+  <style>
+#export{position:absolute;inset:0;overflow:hidden;background:#0f1417;font-family:Inter,sans-serif;color:#e8edf0}
+#export .bg{position:absolute;inset:0;background:radial-gradient(1000px 760px at 14% 8%,rgba(79,179,204,.16),rgba(79,179,204,0) 62%),radial-gradient(900px 700px at 92% 96%,rgba(95,179,145,.09),rgba(95,179,145,0) 60%)}
+#export .t{position:absolute;font-weight:900;letter-spacing:-.035em;line-height:1.02;white-space:nowrap}
+#export .w{display:inline-block}
+#export .win{position:absolute;background:#182024;border-radius:26px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.09),0 40px 90px -30px rgba(0,0,0,.8)}
+#export .win img{position:absolute;max-width:none}
+#export .glow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(79,179,204,.30),rgba(79,179,204,0));opacity:.4}
+#export .pill{position:absolute;padding:14px 26px;border-radius:999px;background:#12323b;color:#7cc8db;font-weight:700;font-size:30px;white-space:nowrap}
+#export .cap{position:absolute;font-weight:900;letter-spacing:-.03em;line-height:1.05;font-size:76px}
+#export .sub{position:absolute;font-weight:400;font-size:34px;color:#a9b3b9;line-height:1.3}
+#export .acc{color:#4fb3cc}
+#export .tag{position:absolute;font-size:28px;font-weight:400;color:#a9b3b9;left:110px;bottom:56px;white-space:nowrap}
+#export .chip{position:absolute;padding:12px 22px;border-radius:14px;background:#182024;border:2px solid #2a3439;font-weight:700;font-size:30px;color:#7cc8db;white-space:nowrap}
+#export .hl{position:absolute;border:5px solid #4fb3cc;border-radius:12px;background:rgba(79,179,204,.12);opacity:0}
+#export .logo{position:absolute;display:flex;align-items:center;gap:20px;font-weight:700;font-size:48px;letter-spacing:-.02em;white-space:nowrap}
+#export .logo img{width:68px;height:68px}
+
+#export #c5{left:110px;top:170px;width:640px;white-space:normal}
+#export #k5a{left:110px;top:620px}
+#export #k5b{left:110px;top:710px}
+#export #k5c{left:110px;top:800px}
+#export #w5{left:800px;top:190px;width:1040px;height:700px}
+#export #i5{width:1982.9px;left:-602.6px;top:-204.0px}
+#export #xg{left:620px;top:-40px;width:1400px;height:1100px}
+</style>
+  <div id="export" data-composition-id="export" data-width="1920" data-height="1080">
+    <div class="bg"></div>
+
+    <div class="glow" data-layout-ignore id="xg"></div>
+    <div class="cap" id="c5">Jira tickets. <span class="acc">Slack summary.</span> One click.</div>
+    <div class="chip" id="k5a">Jira import CSV</div>
+    <div class="chip" id="k5b">Linear · Asana · Notion · Trello</div>
+    <div class="chip" id="k5c">Slack · Teams · email</div>
+    <div class="win" data-layout-allow-overflow id="w5"><img id="i5" src="assets/img/D-slack.png" alt=""></div>
+    <div class="tag" id="t5">Demo: 100 synthetic reviews</div>
+
+  </div>
+  <script>
+    (function(){
+
+function glow(tl,sel,t0,t1,abs){var E=window.SOOCHANA_ENV;if(!E)return;for(var t=t0;t<t1;t+=0.1){var i=Math.min(E.v.length-1,Math.round((abs+t)*E.hz));tl.to(sel,{opacity:0.25+0.6*E.v[i],duration:0.1,ease:"none"},t);}}
+function words(sel){document.querySelectorAll(sel).forEach(function(el){el.innerHTML=el.innerHTML;});}
+
+    var tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#c5",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.2,ease:"power4.out"},0.04);
+    tl.fromTo("#w5",{opacity:0,y:80,scale:0.95},{opacity:1,y:0,scale:1,duration:0.55,ease:"expo.out"},0.1);
+    tl.fromTo("#t5",{opacity:0},{opacity:1,duration:0.3},0.3);
+    // beat-grid: chips at 16.38, 16.93, 17.47 abs (-> 1.09, 1.64, 2.18 local) then held
+    ["#k5a","#k5b","#k5c"].forEach(function(s,i){
+      tl.fromTo(s,{opacity:0,x:-30},{opacity:1,x:0,duration:0.3,ease:"expo.out"},[1.09,1.64,2.18][i]);
+    });
+    glow(tl,"#xg",0,3.1,15.29);
+    // exit: colour flood into the outro
+    tl.to(["#c5","#k5a","#k5b","#k5c","#w5","#t5"],{opacity:0,filter:"blur(8px)",duration:0.16,ease:"power3.in"},3.08);
+
+    window.__timelines["export"] = tl;
+    })();
+  </script>
+</template>
