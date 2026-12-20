@@ -21,12 +21,11 @@ function render(t){
   if(r>=0&&t<10.5){const [y0,y1]=rows[r];h.style.display='block';h.style.left=808+'px';h.style.top=130+(y0*1.49-570)*(1040/2014)+'px';h.style.width='1024px';h.style.height=(y1-y0)*s3+'px';h.style.opacity=Math.min(1,eo((t-st[r])/.15))*(1-clamp((t-10.3)/.2));}else h.style.display='none';}
  // S4 (10.5-15)
  enter('c4',t,10.6,.6,0,-60);enter('u4',t,11.3,.6,30);winIn('w4',t,10.7);
- place('i4',1167,879,2014,1040,0);
- // highlight row 1 then row2: positions (px in window): scale=1040/2014=.5164 ; row1 y=(713-590)*1.49*.5164...
- const sc4=1040/2014*1.49; const hl=$('hl'); const winLeft=800,winTop=230;
- const rows=[[713,822],[822,931],[931,1040]]; const hs=t-12.0;
- let r=-1; if(t>=12.0)r=0; if(t>=12.75)r=1; if(t>=13.5)r=2;
- if(r>=0&&t<15){const [y0,y1]=rows[r];hl.style.display='block';hl.style.left=winLeft+8+'px';hl.style.top=winTop+(y0-590)*sc4+'px';hl.style.width=1040-16+'px';hl.style.height=(y1-y0)*sc4+'px';hl.style.opacity=(t>=10.5&&t<15)?Math.min(1,eo((t-[12.0,12.75,13.5][r])/.15))*(1-clamp((t-14.8)/.2)):0;hl.style.transform='none';}else hl.style.display='none';
+ {const im=$('i4');im.style.width='1700px';im.style.left='0px';im.style.top='0px';}
+ {const k=1700/3040,wl=110,wt=470;const hc=$('hlc');
+  if(t>=11.7&&t<15){hc.style.display='block';hc.style.left=wl+2335*k+'px';hc.style.top=wt+4+'px';hc.style.width=(2492-2335)*k+'px';hc.style.height=405-8+'px';hc.style.opacity=eo((t-11.7)/.25)*(1-clamp((t-14.8)/.2));}else hc.style.display='none';
+  const rows=[[72,234],[234,395],[395,559]],st=[12.3,13.1,13.9];let r=-1;st.forEach((x,i)=>{if(t>=x)r=i});const hl=$('hl');
+  if(r>=0&&t<15){const [y0,y1]=rows[r];hl.style.display='block';hl.style.left=wl+6+'px';hl.style.top=wt+y0*k+'px';hl.style.width=1700-12+'px';hl.style.height=(y1-y0)*k+'px';hl.style.opacity=Math.min(1,eo((t-st[r])/.15))*(1-clamp((t-14.8)/.2));}else hl.style.display='none';}
  // S5 (15-18.5)
  enter('c5',t,15.1,.6,0,-60);enter('k5a',t,15.9,.45,30);enter('k5b',t,16.4,.45,30);enter('k5c',t,16.9,.45,30);winIn('w5',t,15.2);
  place('i5',1167,380,2014,1040,0);
